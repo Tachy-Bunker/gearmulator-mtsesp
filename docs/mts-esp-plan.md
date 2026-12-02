@@ -2,9 +2,19 @@
 
 ## Status and scope
 
+### FL Studio held-chord score regression
+
+On every note-on the Virus allocator now searches the sound's prepared parts from the lowest physical MIDI channel upward. It stops at the first part with both its key and sustain released. An occupied part keeps its channel and its tuning. Continuous mode still follows changes from the MTS master. The previous oldest-release policy spread a repeated melody note across every spare part. Full-pool behavior and the user's logical multi are preserved.
+
+The supplied `ositest.mid` holds MIDI keys 60, 62, 64 and 67 beneath 44 short attacks on key 72 at 140 BPM on channel 1. Its peak is five keys down. It sends no pitch-wheel, pedal or program events. A Virus C regression using this chord shape traced all 44 upper note-ons to physical channel 5. The four measured lower pitches stayed within one cent of their pre-attack values at all four checkpoints. The regression lives in `source/axel/virusTuningTest.cpp`. The original MIDI stays local.
+
+Both installed Virus instruments replayed the exact MIDI timing in CLAP and VST3 with the Virus C factory lead `smoovLd zs` in its saved Poly key mode. The test applied local MTS offsets of +25, −25, +37.5, −12.5 and +12.5 cents to the five keys. It compared each lead render with a chord-only control. A separate sine render verified all 44 attacks and measured at most 1.2 cents of variation from each held note's starting pitch during the pulse train. The intermittent large pitch jump reported in FL Studio was not reproduced in the pre-change poly-lead host renders. A listening reference from the updated OsTIrus CLAP is in `temp/mts-host/ositest-OsTIrus-poly-lead.wav`.
+
+The four installed Release instruments match the workspace exports. FL Studio also loaded a separate, administrator-owned `Common Files/CLAP/Osirus_MTS-ESP.clap`. That copy was updated, hash-checked and exercised independently. Previous files are backed up in `temp/mts-host/pre-score-fix`.
+
 ### Virus part allocation and OsTIrus footer revision
 
-Osirus and OsTIrus now skip key-held and sustain-held parts. They prefer an unused copy, then the earliest released copy of the same sound. When all copies of that sound are occupied, an extra note-on is ignored. The Virus C audio regression filled a three-part pool and measured the original chord after a fourth attack. It also checked reuse of a released middle key, sustain down/up, and a rejected repeated note followed by another attack of the same pitch. All five checks passed, alongside the existing tuning, output isolation and native-mode tests.
+Revision 85f6f742 introduced protection for key-held and sustain-held parts. That revision preferred an unused copy, then the earliest released copy of the same sound. The score regression above replaces that search order. When all copies of that sound are occupied, an extra note-on is ignored. The Virus C audio regression filled a three-part pool and measured the original chord after a fourth attack. It also checked reuse of a released middle key, sustain down/up, and a rejected repeated note followed by another attack of the same pitch. All five checks passed, alongside the existing tuning, output isolation and native-mode tests.
 
 The OsTIrus MTS-ESP control sits directly below SINGLE and MULTI. In the installed CLAP editor at 100% scale, a hit test found both the tuning control and the lower-right credit, and clicking the tuning control opened the mode and part-limit menu. The credit reads “EXOMUSICA.COM | DSP56K EMU | MTS-ESP PORT BY TACHY BUNKER” and links to https://exomusica.com/resource/1. Project-local screenshots of the editor and menu are under `temp/mts-host/footer-qa`.
 

@@ -245,11 +245,10 @@ void Microcontroller::routeTunedMidi(const SMidiEvent& event)
 					continue;
 				if (on && (part.pressed || part.sustained))
 					continue;
-				// Unused parts have serial zero. Give release tails as long as possible
-				// before changing their channel's bender for a new note.
-				if (selected < 0 || part.releasedAt < m_parts[selected].releasedAt)
-					selected = p;
-				continue;
+				// Scan from the first physical channel on each attack. A released
+				// melody part can be used again while the chord stays on its parts.
+				selected = p;
+				break;
 			}
 			if (status == 0xe0)
 			{
@@ -265,7 +264,6 @@ void Microcontroller::routeTunedMidi(const SMidiEvent& event)
 			if (status == 0xb0 && (event.b == 64 || event.b == 121) && !m_pedal[channel] && part.sustained)
 			{
 				part.sustained = false;
-				part.releasedAt = ++m_releaseSerial;
 			}
 			if (status == 0xb0 && (event.b == 120 || event.b == 123))
 			{
@@ -275,10 +273,7 @@ void Microcontroller::routeTunedMidi(const SMidiEvent& event)
 				if (event.b == 120)
 				{
 					part.key = -1;
-					part.releasedAt = 0;
 				}
-				else if (wasPlaying && !part.sustained)
-					part.releasedAt = ++m_releaseSerial;
 			}
 			emitMidi(output);
 			if (status == 0xb0 && event.b == 121 && part.key >= 0)
@@ -309,8 +304,6 @@ void Microcontroller::routeTunedMidi(const SMidiEvent& event)
 		{
 			part.pressed = false;
 			part.sustained = m_pedal[channel] && holdEnabled;
-			if (!part.sustained)
-				part.releasedAt = ++m_releaseSerial;
 		}
 		output.a = status | selected;
 		output.b = static_cast<uint8_t>(part.outputKey);

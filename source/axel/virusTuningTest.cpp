@@ -28,11 +28,11 @@ namespace
 			inputs.fill(silence.data());
 		}
 
-		std::vector<float> render(std::vector<SMidiEvent> events = {}, std::vector<float>* auxLeft = nullptr)
+		std::vector<float> render(std::vector<SMidiEvent> events = {}, std::vector<float>* auxLeft = nullptr, double seconds = 1.0)
 		{
 			std::vector<float> audio;
 			std::vector<SMidiEvent> responses;
-			const auto blocks = static_cast<unsigned>(device.getSamplerate() / blockSize);
+			const auto blocks = static_cast<unsigned>(seconds * device.getSamplerate() / blockSize);
 			for (unsigned i = 0; i < blocks; ++i)
 			{
 				responses.clear();
@@ -228,6 +228,33 @@ int main(int argc, char** argv)
 	// the subsequent accepted attack of that same key.
 	passed &= chordMatches("Dropped duplicate note-off", renderer.render({midi(0x90, 57, 100), midi(0x80, 57, 0),
 		midi(0x90, 57, 100), midi(0x80, 57, 0)}), {50, 57, 71}, {});
+	renderer.render({midi(0xb0, 120, 0)});
+
+	// Four differently tuned held notes under a repeating fifth key. Include
+	// spare parts so a cycling allocator would reach the end several times.
+	renderer.settings->partsPerSound = 16;
+	renderer.render();
+	renderer.render({tuning({60, 60, 32, 0, 62, 61, 96, 0, 64, 64, 48, 0, 67, 66, 112, 0, 72, 72, 16, 0})});
+	const auto held = renderer.render({midi(0x90, 60, 90), midi(0x90, 62, 90), midi(0x90, 64, 90), midi(0x90, 67, 90)});
+	const std::array<double, 4> expectedKeys{60.25, 61.75, 64.375, 66.875};
+	for (int group = 0; group < 4; ++group)
+	{
+		for (int attack = 0; attack < 11; ++attack)
+		{
+			renderer.render({midi(0x90, 72, 90)}, nullptr, 0.06);
+			renderer.render({midi(0x80, 72, 0)}, nullptr, 0.14);
+		}
+		const auto chord = renderer.render();
+		for (double key : expectedKeys)
+		{
+			const double expected = 440 * std::exp2((key - 69) / 12.0);
+			const double beforeHz = measure(held, rate, expected);
+			const double afterHz = measure(chord, rate, expected);
+			passed &= beforeHz > 0 && afterHz > 0 && std::abs(1200 * std::log2(afterHz / beforeHz)) <= 3
+				&& std::abs(1200 * std::log2(afterHz / expected)) <= 6;
+			std::printf("After %d repeated attacks: key %.3f, %.3f -> %.3f Hz\n", (group + 1) * 11, key, beforeHz, afterHz);
+		}
+	}
 	renderer.render({midi(0xb0, 120, 0)});
 
 	renderer.settings->mode = MtsClient::Mode::Off;

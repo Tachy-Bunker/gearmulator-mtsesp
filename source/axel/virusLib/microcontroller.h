@@ -178,7 +178,6 @@ private:
 		double offset = 0;
 		bool pressed = false;
 		bool sustained = false;
-		uint64_t releasedAt = 0;
 		uint32_t ticket = 0;
 	};
 	std::shared_ptr<MtsClient> m_mts;
@@ -187,7 +186,6 @@ private:
 	std::array<bool, 16> m_pedal{};
 	struct KeyOrder { uint32_t started = 0, finished = 0; };
 	std::array<std::array<KeyOrder, 128>, 16> m_keyOrder{};
-	uint64_t m_releaseSerial = 0;
 	bool m_tuningActive = false;
 	uint8_t m_partsPerSound = 16;
 	int m_nextTuningPreset = -2; // -2 done, -1 multi, then physical part index
