@@ -20,6 +20,26 @@ namespace virus
 	{
 	}
 
+	void VirusProcessor::saveChunkData(baseLib::BinaryStream& stream)
+	{
+		Processor::saveChunkData(stream);
+		baseLib::ChunkWriter chunk(stream, "MTSC", 2);
+		stream.write(static_cast<uint8_t>(m_mts->mode.load()));
+		stream.write(m_mts->partsPerSound.load());
+	}
+
+	void VirusProcessor::loadChunkData(baseLib::ChunkReader& reader)
+	{
+		Processor::loadChunkData(reader);
+		reader.add("MTSC", 2, [this](baseLib::BinaryStream& stream, uint32_t version)
+		{
+			const auto mode = stream.read<uint8_t>();
+			if (mode <= static_cast<uint8_t>(virusLib::MtsClient::Mode::Continuous))
+				m_mts->mode = static_cast<virusLib::MtsClient::Mode>(mode);
+			if (version >= 2) m_mts->partsPerSound = std::clamp<uint8_t>(stream.read<uint8_t>(), 1, 16);
+		});
+	}
+
 	VirusProcessor::~VirusProcessor()
 	{
 		// The editor and the patch manager are gone already, see jucePluginEditorLib::FinalProcessor. The controller
@@ -108,7 +128,7 @@ namespace virus
 
 	synthLib::Device* VirusProcessor::newDevice(const synthLib::DeviceCreateParams& _params)
 	{
-		return new virusLib::Device(_params, true);
+		return new virusLib::Device(_params, true, m_mts);
 	}
 
 	void VirusProcessor::getRemoteDeviceParams(synthLib::DeviceCreateParams& _params) const

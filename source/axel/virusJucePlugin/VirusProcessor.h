@@ -20,6 +20,9 @@ namespace virus
 	    ~VirusProcessor() override;
 
 	    void processBpm(float _bpm) override;
+		virusLib::MtsClient& tuning() { return *m_mts; }
+		void saveChunkData(baseLib::BinaryStream& stream) override;
+		void loadChunkData(baseLib::ChunkReader& reader) override;
 
 		// _____________
 		//
@@ -75,6 +78,7 @@ namespace virus
 		std::vector<std::unique_ptr<const virusLib::ROMFile>> m_roms;
 		mutable std::mutex					m_romsMutex;
 	    const virusLib::DeviceModel			m_defaultModel;
+		std::shared_ptr<virusLib::MtsClient> m_mts = std::make_shared<virusLib::MtsClient>();
 
 		baseLib::EventListener<uint32_t>	m_onFirmwareChanged;
 	};

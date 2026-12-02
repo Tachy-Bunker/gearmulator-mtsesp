@@ -46,6 +46,31 @@ namespace genericVirusUI
 		m_parts.reset(new Parts(*this));
 		m_leds.reset(new Leds(*this, m_processor));
 
+		if (auto* tuning = findChild("MtsTuning", false))
+		{
+			juceRmlUi::EventListener::AddClick(tuning, [this, tuning]
+			{
+				using Mode = virusLib::MtsClient::Mode;
+				auto& client = m_processor.tuning();
+				m_tuningMenu = std::make_shared<juceRmlUi::Menu>();
+				m_tuningMenu->addEntry(client.status(), false, false, {});
+				m_tuningMenu->addSeparator();
+				const auto add = [&](const char* label, Mode mode)
+				{
+					m_tuningMenu->addEntry(label, client.mode == mode, [this, mode] { m_processor.tuning().mode = mode; });
+				};
+				add("Continuous retuning", Mode::Continuous);
+				add("Tune at note-on", Mode::NoteOn);
+				add("Off (native polyphony)", Mode::Off);
+				juceRmlUi::Menu limit;
+				for (const uint8_t parts : {1, 2, 4, 8, 16})
+					limit.addEntry(std::to_string(parts), client.partsPerSound == parts,
+						[this, parts] { m_processor.tuning().partsPerSound = parts; });
+				m_tuningMenu->addSubMenu("Maximum parts per sound", std::move(limit));
+				m_tuningMenu->open(tuning, tuning->GetAbsoluteOffset(Rml::BoxArea::Border), 16);
+			});
+		}
+
 		m_presetName = findChild("PatchName");
 
 		m_romSelector = std::make_unique<jucePluginEditorLib::FirmwareSelector>(*this, findChild<juceRmlUi::ElemComboBox>("RomSelector"));

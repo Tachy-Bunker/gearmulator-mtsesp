@@ -28,4 +28,4 @@ buildSkinHeader()
 
 juce_add_binary_data(osTIrusJucePlugin_BinaryData SOURCES ${ASSETS} ${ASSETS_SKINS})
 
-createJucePluginWithFX(osTIrusJucePlugin "OsTIrus" "Ttip" "Ttif" osTIrusJucePlugin_BinaryData virusJucePlugin virusLib/device.h virusLib::Device)
+createJucePluginWithFX(osTIrusJucePlugin "OsTIrus_MTS-ESP" "XmTi" "XmTf" osTIrusJucePlugin_BinaryData virusJucePlugin virusLib/device.h virusLib::Device)

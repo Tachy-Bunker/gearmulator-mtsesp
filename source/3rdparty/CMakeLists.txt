@@ -1,4 +1,5 @@
 add_subdirectory(libresample)
+add_subdirectory(MTS-ESP EXCLUDE_FROM_ALL)
 
 # disable freetype deps, not really needed
 set(FT_DISABLE_ZLIB TRUE)

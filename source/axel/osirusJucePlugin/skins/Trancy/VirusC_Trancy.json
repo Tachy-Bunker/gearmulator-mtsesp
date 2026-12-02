@@ -5435,9 +5435,9 @@
         {
             "name" : "DonateInfo",
             "hyperlinkbutton" : {
-                "url" : "https://paypal.me/dsp56300",
-                "text" : "To donate: https://paypal.me/dsp56300",
-                "textHeight" : "20",
+                "url" : "https://exomusica.com/resource/1",
+                "text" : "MTS-ESP PORT BY TACHY BUNKER - DONATE AT EXOMUSICA.COM",
+                "textHeight" : "15",
                 "color" : "009BFFFF",
                 "x" : "1030",
                 "y" : "1117",

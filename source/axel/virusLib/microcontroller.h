@@ -6,6 +6,9 @@
 #include "synthLib/midiTypes.h"
 
 #include <list>
+#include <memory>
+
+#include "mtsClient.h"
 #include <mutex>
 #include <limits>
 
@@ -39,6 +42,9 @@ public:
 	void sendInitControlCommands(uint8_t _masterVolume = 0xff);
 
 	void createDefaultState();
+	void enableMts(std::shared_ptr<MtsClient> client);
+	void updateTuning(const synthLib::SMidiEvent& tick);
+	bool parseTuningSysex(const synthLib::SysexBuffer& data, const synthLib::SMidiEvent& tick);
 	void process();
 
 	bool getState(std::vector<unsigned char>& _state, synthLib::StateType _type);
@@ -161,6 +167,37 @@ private:
 	mutable std::recursive_mutex m_mutex;
 	bool m_loadingState = false;
 	bool m_cppArpeggiator = false;
+
+	struct TunedPart
+	{
+		int owner = -1;
+		int key = -1;
+		int channel = -1;
+		int outputKey = -1;
+		int bend = -1;
+		double offset = 0;
+		bool pressed = false;
+		bool sustained = false;
+		uint64_t age = 0;
+		uint32_t ticket = 0;
+	};
+	std::shared_ptr<MtsClient> m_mts;
+	std::array<TunedPart, 16> m_parts;
+	std::array<int, 16> m_wheel{};
+	std::array<bool, 16> m_pedal{};
+	struct KeyOrder { uint32_t started = 0, finished = 0; };
+	std::array<std::array<KeyOrder, 128>, 16> m_keyOrder{};
+	uint64_t m_noteSerial = 0;
+	bool m_tuningActive = false;
+	uint8_t m_partsPerSound = 16;
+	int m_nextTuningPreset = -2; // -2 done, -1 multi, then physical part index
+	void queueTuningLayout();
+	void writeNextTuningPreset();
+	bool transmitPreset(uint8_t program, const TPreset& preset, bool multi);
+	void routeTunedMidi(const synthLib::SMidiEvent& event);
+	void emitMidi(const synthLib::SMidiEvent& event);
+	void tunePart(uint8_t part, const synthLib::SMidiEvent& time);
+	bool editTunedParts(Page page, uint8_t part, uint8_t param, uint8_t value);
 };
 
 }

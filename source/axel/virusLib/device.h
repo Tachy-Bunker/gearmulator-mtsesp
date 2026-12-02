@@ -22,7 +22,7 @@ namespace virusLib
 	class Device final : public synthLib::DspClockDevice<dsp56k::EsxiClock>
 	{
 	public:
-		Device(const synthLib::DeviceCreateParams& _params, bool _createDebugger = false);
+		Device(const synthLib::DeviceCreateParams& _params, bool _createDebugger = false, std::shared_ptr<MtsClient> _mts = {});
 		~Device() override;
 
 		void getSupportedSamplerates(std::vector<float>& _dst) const override;

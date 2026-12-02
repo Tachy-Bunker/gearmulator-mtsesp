@@ -312,6 +312,12 @@ bool Microcontroller::sendPreset(const uint8_t program, const TPreset& preset, c
 		}
 	}
 
+	if (m_tuningActive)
+	{
+		queueTuningLayout();
+		return true;
+	}
+
 	if(m_loadingState || waitingForPresetReceiveConfirmation())
 	{
 		LOG("Preset queued: " << (isMulti ? "Multi" : "Single") << " program " << static_cast<int>(program) << " (loading=" << m_loadingState << " waitingConfirm=" << waitingForPresetReceiveConfirmation() << " queueSize=" << m_pendingPresetWrites.size() << ")");
@@ -346,6 +352,11 @@ bool Microcontroller::sendPreset(const uint8_t program, const TPreset& preset, c
 		return true;
 	}
 
+	return transmitPreset(program, preset, isMulti);
+}
+
+bool Microcontroller::transmitPreset(uint8_t program, const TPreset& preset, bool isMulti)
+{
 	receiveUpgradedPreset();
 
 	writeHostBitsWithWait(0,1);
@@ -373,7 +384,7 @@ bool Microcontroller::sendPreset(const uint8_t program, const TPreset& preset, c
 	for (auto& parser : m_hdi08TxParsers)
 		parser.waitForPreset(isMulti ? m_rom.getMultiPresetSize() : m_rom.getSinglePresetSize());
 
-	m_sentPresetProgram = program;
+	m_sentPresetProgram = m_tuningActive ? 0xff : program;
 	m_sentPresetIsMulti = isMulti;
 
 	return true;
@@ -640,8 +651,10 @@ bool Microcontroller::processMIDI(const SMidiEvent& _ev, FrontpanelState* _fpSta
 		ev = &arpOff;
 	}
 
-	for (auto& midiQueue : m_midiQueues)
-		midiQueue.add(*ev);
+	if (m_tuningActive && status < 0xf0)
+		routeTunedMidi(*ev);
+	else
+		emitMidi(*ev);
 
 	if(status < 0xf0 && _fpState)
 	{
@@ -1010,6 +1023,9 @@ bool Microcontroller::sendSysex(const synthLib::SysexBuffer& _data, std::vector<
 					}
 				}
 
+				if (m_tuningActive && editTunedParts(page, part, param, value))
+					return true;
+
 				if(m_rom.isTIFamily() && page != globalSettingsPage())
 					return sendParameterChange(page, part, param, value);
 
@@ -1258,6 +1274,13 @@ void Microcontroller::process()
 	// read what the DSPs send while they run, not only after a block: a DSP whose HDI08 output is full stops until it is
 	// read, while the audio thread waits for its audio. The echoes of a burst of parameter changes filled it in one block
 	processHdi08Tx(m_dspMidiOutput);
+
+	if (m_tuningActive && m_nextTuningPreset != -2)
+	{
+		if (!m_loadingState && m_hdi08.rxEmpty() && !waitingForPresetReceiveConfirmation())
+			writeNextTuningPreset();
+		return;
+	}
 
 	if(m_loadingState || m_pendingPresetWrites.empty() || !m_hdi08.rxEmpty() || waitingForPresetReceiveConfirmation())
 		return;
@@ -1614,7 +1637,7 @@ bool Microcontroller::waitingForPresetReceiveConfirmation() const
 
 bool Microcontroller::presetWriteInProgress() const
 {
-	return !m_pendingPresetWrites.empty() || waitingForPresetReceiveConfirmation();
+	return m_nextTuningPreset != -2 || !m_pendingPresetWrites.empty() || waitingForPresetReceiveConfirmation();
 }
 
 void Microcontroller::receiveUpgradedPreset()

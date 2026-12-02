@@ -19,7 +19,7 @@
 
 namespace virusLib
 {
-	Device::Device(const synthLib::DeviceCreateParams& _params, const bool _createDebugger/* = false*/)
+	Device::Device(const synthLib::DeviceCreateParams& _params, const bool _createDebugger, std::shared_ptr<MtsClient> _mts)
 		: DspClockDevice(_params)
 		, m_rom(_params.romData, _params.romName, static_cast<DeviceModel>(_params.customData))
 		, m_samplerate(getDeviceSamplerate(_params.preferredSamplerate, _params.hostSamplerate))
@@ -88,6 +88,7 @@ namespace virusLib
 		dummyProcess(8);
 
 		m_mc->createDefaultState();
+		if (_mts) m_mc->enableMts(std::move(_mts));
 
 		// The arpeggiator is played in C++ once the plugin asks for it, see processArpeggiators()
 		if(!m_arpeggiator.readPatterns(m_dsp->getMemory(), m_rom.getModel()))
@@ -189,6 +190,9 @@ namespace virusLib
 	void Device::process(const synthLib::TAudioInputs& _inputs, const synthLib::TAudioOutputs& _outputs, size_t _size, const std::vector<synthLib::SMidiEvent>& _midiIn, std::vector<synthLib::SMidiEvent>& _midiOut)
 	{
 		m_frontpanelStateDSP.clear();
+		synthLib::SMidiEvent tick(synthLib::MidiEventSource::Internal);
+		stampOffset(tick);
+		m_mc->updateTuning(tick);
 
 		synthLib::Device::process(_inputs, _outputs, _size, _midiIn, _midiOut);
 
@@ -689,8 +693,12 @@ namespace virusLib
 			return m_mc->sendMIDI(ev, &m_frontpanelStateDSP);
 		}
 
+		synthLib::SMidiEvent tick(_ev.source);
+		tick.offset = _ev.offset;
+		stampOffset(tick);
+		if (m_mc->parseTuningSysex(_ev.sysex, tick))
+			return true;
 		std::vector<synthLib::SMidiEvent> responses;
-
 		if(!m_mc->sendSysex(_ev.sysex, responses, _ev.source))
 			return false;
 

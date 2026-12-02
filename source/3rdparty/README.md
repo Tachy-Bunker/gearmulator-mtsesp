@@ -48,6 +48,7 @@ None of them is under active upstream tracking.
 | `portmidi` | PortMidi (Roger B. Dannenberg) | Old release. A clone of current upstream exists as `portmidi-latest` on some branches |
 | `ptypes` | C++ Portable Types Library | Networking primitives behind `framework/networkLib` |
 | `lua` | Lua 5.4.7 | Compiled as C++ for the RmlUi Lua bindings |
+| `MTS-ESP` | ODDSound MTS-ESP, revision `f214739b8832e7f297cb9970d0c0efbf783f1462` | Unmodified client sources and license for microtuning |
 | `vstsdk2.4.2` | Steinberg VST2 SDK | Not redistributable, so only a `CMakeLists.txt` is committed. The SDK itself is fetched via rclone by `source/cmake/findvst2.cmake`, which falls back to `fst` when unavailable |
 
 Some branches additionally carry `SDL`, `asmjit` and `portmidi-latest` here as

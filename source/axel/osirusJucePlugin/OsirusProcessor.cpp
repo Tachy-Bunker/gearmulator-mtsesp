@@ -20,7 +20,7 @@ OsirusProcessor::OsirusProcessor() :
                    .withOutput("Out 2", juce::AudioChannelSet::stereo(), true)
                    .withOutput("Out 3", juce::AudioChannelSet::stereo(), true)
 #endif
-	, legacyConfigOptions("DSP56300 Emulator"), pluginLib::initProcessorProperties()
+	, legacyConfigOptions("Osirus_MTS-ESP"), pluginLib::initProcessorProperties()
 	, virusLib::DeviceModel::ABC)
 {
 	postConstruct([] { return virusLib::ROMLoader::findROMs(virusLib::DeviceModel::ABC); });

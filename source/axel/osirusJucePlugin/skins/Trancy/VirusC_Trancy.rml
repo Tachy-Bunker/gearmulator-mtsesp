@@ -450,7 +450,7 @@
 			</div>
 			<button id="PresetSave" class="jucePos juceButton btn_save_preset" isToggle="0" style="left: 2110dp; top: 47dp; width: 171dp; height: 50dp;"/>
 		</img>
-		<div id="DonateInfo" class="jucePos juceTextButton juceHyperlinkButton txt5" url="https://paypal.me/dsp56300" style="left: 1030dp; top: 1117dp; width: 485dp; height: 28dp; line-height: 28dp;">To donate: https://paypal.me/dsp56300</div>
+		<div id="DonateInfo" class="jucePos juceTextButton juceHyperlinkButton txt5" url="https://exomusica.com/resource/1" style="font-size: 15dp; left: 1030dp; top: 1117dp; width: 485dp; height: 28dp; line-height: 28dp;">MTS-ESP PORT BY TACHY BUNKER - DONATE AT EXOMUSICA.COM</div>
 		<div id="VersionNumber" class="jucePos juceLabel txt6" style="left: 251.902dp; top: 1117dp; width: 56.1816dp; height: 28dp; line-height: 28dp;">1.12.34</div>
 		<div id="DeviceModel" class="jucePos juceLabel txt7" style="left: 448dp; top: 1117dp; width: 54.4257dp; height: 28dp; line-height: 28dp;">C</div>
 		<combo id="RomSelector" class="jucePos txt8" style="left: 651dp; top: 1117dp; width: 274dp; height: 28dp; line-height: 28dp;">

@@ -21,7 +21,7 @@ set(SOURCES
 	hdi08Queue.cpp hdi08Queue.h
 	romfile.cpp romfile.h
 	romloader.cpp romloader.h
-	microcontroller.cpp microcontroller.h
+	microcontroller.cpp microcontroller.h mtsTuning.cpp
 	microcontrollerTypes.cpp microcontrollerTypes.h
 	midiFileToRomData.cpp midiFileToRomData.h
 	unpacker.cpp unpacker.h
@@ -31,7 +31,7 @@ set(SOURCES
 target_sources(virusLib PRIVATE ${SOURCES})
 source_group("source" FILES ${SOURCES})
 
-target_link_libraries(virusLib PUBLIC synthLib dsp56kEmu)
+target_link_libraries(virusLib PUBLIC synthLib dsp56kEmu PRIVATE mtsEspClient)
 
 if(DSP56300_DEBUGGER)
 	target_link_libraries(virusLib PUBLIC dsp56kDebugger)

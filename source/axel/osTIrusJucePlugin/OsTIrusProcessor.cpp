@@ -23,7 +23,7 @@ OsTIrusProcessor::OsTIrusProcessor() :
                    .withOutput("USB 2", juce::AudioChannelSet::stereo(), true)
                    .withOutput("USB 3", juce::AudioChannelSet::stereo(), true)
 #endif
-	, legacyConfigOptions("DSP56300Emulator_OsTIrus"), pluginLib::initProcessorProperties()
+	, legacyConfigOptions("OsTIrus_MTS-ESP"), pluginLib::initProcessorProperties()
 	, virusLib::DeviceModel::TI2)
 {
 	postConstruct([] { return virusLib::ROMLoader::findROMs(virusLib::DeviceModel::TI2, virusLib::DeviceModel::Snow); });

@@ -12,6 +12,7 @@
 namespace juceRmlUi
 {
 	class ElemComboBox;
+	class Menu;
 }
 
 namespace virusLib
@@ -81,6 +82,7 @@ namespace genericVirusUI
 		void savePresets(SaveType _saveType, const pluginLib::FileType& _fileType, uint8_t _bankNumber = 0);
 		bool savePresets(const std::string& _pathName, SaveType _saveType, const pluginLib::FileType& _fileType, uint8_t _bankNumber = 0) const;
 
+		std::shared_ptr<juceRmlUi::Menu> m_tuningMenu;
 		virus::VirusProcessor& m_processor;
 
 		std::unique_ptr<Parts> m_parts;

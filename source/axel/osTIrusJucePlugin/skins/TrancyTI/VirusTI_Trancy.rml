@@ -1493,7 +1493,8 @@
 				</div>
 			</div>
 		</div>
-		<div id="DonateInfo" class="jucePos juceTextButton juceHyperlinkButton textDonate" url="https://paypal.me/dsp56300" style="left: 65dp; top: 1253dp; width: 475dp; height: 32dp; line-height: 32dp;">Donate: https://paypal.me/dsp56300</div>
+		<div id="MtsTuning" class="jucePos juceTextButton textDonate" style="left: 555dp; top: 1253dp; width: 175dp; height: 32dp; line-height: 32dp;">MTS-ESP</div>
+		<div id="DonateInfo" class="jucePos juceTextButton juceHyperlinkButton textDonate" url="https://exomusica.com/resource/1" style="font-size: 15dp; left: 65dp; top: 1253dp; width: 475dp; height: 32dp; line-height: 32dp;">MTS-ESP PORT BY TACHY BUNKER - DONATE AT EXOMUSICA.COM</div>
 		<div id="VersionNumber" class="jucePos juceLabel text7" style="left: 748dp; top: 1256dp; width: 1200dp; height: 32dp; line-height: 32dp;">1.4.1</div>
 		<div id="DeviceModel" class="jucePos juceLabel text7" style="left: 1050dp; top: 1256dp; width: 100dp; height: 32dp; line-height: 32dp;">TI</div>
 		<combo id="RomSelector" class="jucePos text7" style="left: 1295dp; top: 1256dp; width: 400dp; height: 32dp; line-height: 32dp;">
