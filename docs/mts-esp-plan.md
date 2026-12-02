@@ -2,6 +2,14 @@
 
 ## Status and scope
 
+### OsTIrus mixer FX pilot
+
+Built and installed `OsTIrus_MTS-ESPFX` for Windows CLAP and VST3 in the per-user `Programs/Common` plug-in folders under `dsp56300`. In FL Studio, rescan plug-ins and load the FX version on the source's mixer track. Set **Input Mode** to **Static** and **Input Select** to **L + R** to hear external audio continuously. For MIDI-gated processing, select **Dynamic** and route MIDI to the effect. MTS-ESP controls the pitch of MIDI voices. The incoming audio keeps its own pitch.
+
+The original FX build processed a Static input on every spare tuning part. With a 0.1-peak stereo tone at 733 Hz, the measured output amplitude was 1.580. The allocator now keeps one continuous input path per enabled logical part and reserves spare tuning parts for note-triggered sounds. With the same patch, both installed formats measured 0.104 in Static, zero with input mode Off, and below 0.000001 with the source muted.
+
+Both formats registered as MTS clients in standalone test hosts. Local MIDI Tuning Standard SysEx requested +25 and −37.5 cents on a held A4 and D4. The measured changes were +24 and −37 cents in each format. A separate check switched the loaded patch from Static to Off and back using TI parameter edits. The measured output went to zero and returned to 0.104 in both formats. These tests used a 44.1 kHz host and TI firmware with a Virus C patch.
+
 ### Remaining instruments, December 2
 
 Load the instrument whose name ends in `_MTS-ESP` and start an MTS master. Continuous retuning is the default. **MTS-ESP** shows the connection and scale. The synths also accept local MIDI Tuning Standard SysEx when the master is disconnected. The following measurements used a live change of +25 cents on a held A4 and -37.5 cents on a held D4. Each audio host used a 44.1 kHz project.

@@ -111,8 +111,13 @@ void Microcontroller::queueTuningLayout()
 	{
 		if (single ? p == 0 : (m_multiEditBuffer[MD_PART_STATE + p] & (1 << MD_PART_ENABLE)) != 0)
 		{
-			owners[count++] = p;
 			m_parts[p].owner = p;
+			const auto& patch = single ? m_singleEditBuffer : m_singleEditBuffers[p];
+			const auto inputMode = getPresetVersion(patch) <= C ? patch[101] : patch[3 * 128 + 124];
+			// Static and To Effects process the input even without a MIDI note.
+			// Keep one signal path per enabled logical part.
+			if (inputMode < 2)
+				owners[count++] = p;
 		}
 	}
 	size_t next = 0;
@@ -325,6 +330,10 @@ bool Microcontroller::editTunedParts(Page page, uint8_t part, uint8_t param, uin
 	}
 	if (page == globalSettingsPage() || page == PAGE_C)
 		return false;
+	// A full layout write already carries the updated edit buffers. Sending the
+	// change to the new owners now would edit parts of the old firmware layout.
+	if (m_nextTuningPreset == -1)
+		return true;
 	if (m_globalSettings[PLAY_MODE] == PlayModeSingle && (part == SINGLE || part == 0))
 		part = 0;
 	if (page == PAGE_B && param >= 26 && param <= 28)

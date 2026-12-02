@@ -1526,6 +1526,16 @@ void Microcontroller::applyToSingleEditBuffer(const Page _page, const uint8_t _p
 {
 	auto& single = _part == SINGLE ? m_singleEditBuffer : m_singleEditBuffers[_part];
 
+	const bool inputMode = m_rom.isTIFamily() ? _page == PAGE_6F && _param == 124 : _page == PAGE_A && _param == 101;
+	if (inputMode && _value <= 3)
+	{
+		// The TI can edit a legacy patch using its native parameter address.
+		const auto index = getPresetVersion(single) <= C ? 101 : 3 * 128 + 124;
+		const bool layoutChanged = (single[index] < 2) != (_value < 2);
+		single[index] = _value;
+		if (m_tuningActive && layoutChanged)
+			queueTuningLayout();
+	}
 	applyToSingleEditBuffer(single, _page, _param, _value);
 
 	// The TI takes Arp Mode as parameter 15 of page B, but keeps it in the patch where the A, B and C have it, at
