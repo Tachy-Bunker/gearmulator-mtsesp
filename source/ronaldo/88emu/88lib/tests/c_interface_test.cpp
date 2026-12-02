@@ -15,6 +15,7 @@
 #include <cstring>
 #include <set>
 #include <string>
+#include <vector>
 
 namespace
 {
@@ -122,6 +123,56 @@ namespace
 		emu88_free_context(context);
 	}
 
+	void testSc55VoiceTuning(emu88_context context)
+	{
+		std::array<uint32_t, 16 * 128> tuning;
+		tuning.fill(65536);
+		if(emu88_set_key_tuning(context, tuning.data()) != EMU88_RC_OK)
+			return;  // A different SC-55mkII control ROM.
+
+		const auto rate = emu88_get_actual_stereo_output_samplerate(context);
+		std::array<std::vector<float>, 6> audio;
+		std::array<float*, 6> outputs;
+		for(size_t i = 0; i < outputs.size(); ++i)
+		{
+			audio[i].resize(rate);
+			outputs[i] = audio[i].data();
+		}
+		const auto render = [&] { CHECK_EQ(emu88_render_sc55_outputs(context, outputs.data(), 3, rate), EMU88_RC_OK); };
+		const auto power = [&](int lane, double hz)
+		{
+			const double coeff = 2 * std::cos(6.283185307179586 * hz / rate);
+			double prev = 0, prev2 = 0;
+			for(size_t i = rate/2; i < rate; ++i)
+			{
+				const auto sample = audio[lane][i] * (1 - std::cos(6.283185307179586 * (i-rate/2) / (rate/2)));
+				const double next = sample + coeff * prev - prev2;
+				prev2 = prev;
+				prev = next;
+			}
+			return prev*prev + prev2*prev2 - coeff*prev*prev2;
+		};
+		// Channels 1 and 5 feed separate dry outputs. Hold their square-wave notes across a table change.
+		emu88_play_msg(context, 0x0050c0);
+		emu88_play_msg(context, 0x0050c4);
+		render();
+		emu88_play_msg(context, 0x644590);
+		emu88_play_msg(context, 0x643e94);
+		render();
+		const double up = std::exp2(0.5/12), down = 1/up;
+		CHECK(power(2, 440) > 4 * power(2, 440 * up));
+		CHECK(power(4, 293.665) > 4 * power(4, 293.665 * down));
+		CHECK(power(2, 440) > 100 * power(4, 440));
+		CHECK(power(4, 293.665) > 100 * power(2, 293.665));
+		tuning[69] = static_cast<uint32_t>(std::round(65536 * up));
+		tuning[4*128 + 62] = static_cast<uint32_t>(std::round(65536 * down));
+		render();
+		CHECK(power(2, 440 * up) > 4 * power(2, 440));
+		CHECK(power(4, 293.665 * down) > 4 * power(4, 293.665));
+		CHECK_EQ(emu88_set_key_tuning(context, nullptr), EMU88_RC_OK);
+		emu88_play_silence(context);
+	}
+
 	// Needs ROMs: every complete device opens, takes a chord on each of its inputs and sounds.
 	void testWithRoms(const char* _romDir)
 	{
@@ -144,6 +195,8 @@ namespace
 
 			// On the channel the board answers on from power-on: 1 on most, 2 on the LA boards
 			// (part 1), 11 on the CM-32P.
+			if(id == EMU88_DEVICE_SC55MK2)
+				testSc55VoiceTuning(context);
 			const auto channel = static_cast<uint32_t>(emu88_get_device_first_midi_channel(id));
 			for(int port = 0; port < emu88_get_midi_port_count(context); ++port)
 				for(const uint32_t key : {60u, 64u, 67u})

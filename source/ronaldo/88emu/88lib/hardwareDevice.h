@@ -104,6 +104,7 @@ namespace emu88Lib
 		uint32_t getChannelCountOut() override { return 2; }
 		uint64_t getDspClockHz() const override;
 		DeviceModel model() const { return m_model; }
+		bool setKeyTuning(const uint32_t* ratios);
 		void setPanelButtons(uint64_t _buttons);
 		// The MV-30's front panel: its switches, bit n = Mv30Button n, and the footswitch
 		void setMv30Panel(uint64_t _buttons, bool _footswitch);

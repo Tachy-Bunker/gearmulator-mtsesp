@@ -140,6 +140,15 @@ namespace gpLib
 		const Regs& regs() const { return m_regs; }
 		uint8_t  selectedChannel() const { return static_cast<uint8_t>(m_regs.select_channel); }
 		uint32_t voiceSlots() const { return (m_regs.config_reg_3d & 31) + 1; }
+		// An optional board supplies the pitch multiplier for a hardware voice at key-on.
+		// The pointed-to value may change while the voice sounds.
+		struct VoiceSource { const uint32_t* pitch = nullptr; uint8_t group = 0; };
+		void setVoicePitchSource(std::function<VoiceSource(uint32_t)> source)
+		{
+			m_pitchSource = std::move(source);
+			m_voices.fill({});
+		}
+		const auto& dryGroups() const { return m_dryGroups; }
 
 	private:
 		// The six effect-return pairs the microprogram produces per
@@ -178,6 +187,9 @@ namespace gpLib
 		void emitSample(int32_t _left, int32_t _right);
 
 		GpConfig m_config;
+		std::function<VoiceSource(uint32_t)> m_pitchSource;
+		std::array<VoiceSource, ChannelCount> m_voices{};
+		std::array<SampleFrame, 4> m_dryGroups{};
 		Regs m_regs{};
 		std::array<std::vector<uint8_t>, BankCount> m_waveRom;
 

@@ -43,6 +43,8 @@ namespace gpLib
 
 	void GP::reset()
 	{
+		m_voices.fill({});
+		m_dryGroups.fill({});
 		memset(&m_regs, 0, sizeof(m_regs));
 		m_dacPhase = 0;
 		m_emitted = 0;
@@ -475,6 +477,7 @@ namespace gpLib
 
 	void GP::voicePass(const EffectReturns& _returns)
 	{
+		if(m_pitchSource) m_dryGroups.fill({});
 		const uint32_t regSlots = voiceSlots();
 		// A voice plays only where BOTH mask copies agree.
 		const uint32_t voiceActive = m_regs.voice_mask & m_regs.voice_mask_pending;
@@ -537,6 +540,13 @@ namespace gpLib
 
 			const int32_t sampl = multi(sample3, static_cast<int8_t>((pan >> 8) & 255));
 			const int32_t sampr = multi(sample3, static_cast<int8_t>((pan >> 0) & 255));
+			if(active && m_voices[slot].pitch)
+			{
+				// Signed, panned contributions in the DAC accumulators' native units.
+				auto& bus = m_dryGroups[m_voices[slot].group];
+				bus.first += (sampl >> 6) + ((sampl >> 5) & 1);
+				bus.second += (sampr >> 6) + ((sampr >> 5) & 1);
+			}
 			const int32_t rc0 = multi(sample3, static_cast<int8_t>((rc >> 8) & 255)) >> 5;
 			const int32_t rc1 = multi(sample3, static_cast<int8_t>((rc >> 0) & 255)) >> 5;
 
@@ -594,6 +604,8 @@ namespace gpLib
 		const int okey = (ram2[AddrControl] & 0x20) != 0;
 		const int active = okey && key;
 		const int kon = key && !okey;
+		if(kon && m_pitchSource && _slot < VoiceChannels)
+			m_voices[_slot] = m_pitchSource(_slot);
 
 		// ---- address generator ----------------------------------------------
 		int b15 = (ram2[Phase] & 0x8000) != 0;
@@ -637,7 +649,9 @@ namespace gpLib
 
 		uint32_t sub_phase = ram2[Phase] & 0x3fff;
 		const uint32_t interp_ratio = (sub_phase >> 7) & 127;
-		sub_phase += m_regs.ram2[ram2[AddrControl] & 31][Pitch];
+		const auto step = m_regs.ram2[ram2[AddrControl] & 31][Pitch];
+		const auto* ratio = m_voices[_slot].pitch;
+		sub_phase += ratio ? static_cast<uint32_t>(std::min<uint64_t>(65535, (static_cast<uint64_t>(step) * *ratio + 32768) >> 16)) : step;
 		const uint32_t sub_phase_of = (sub_phase >> 14) & 7;
 		if(m_regs.nfs)
 		{

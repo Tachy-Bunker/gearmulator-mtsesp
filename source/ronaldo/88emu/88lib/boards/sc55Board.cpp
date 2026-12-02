@@ -18,6 +18,7 @@
  */
 
 #include "88lib/boards/sc55Board.h"
+#include "baseLib/md5.h"
 
 #include <cstring>
 
@@ -97,6 +98,29 @@ namespace emu88Lib
 		// Every board with a panel takes the procedure; the headless ones have no switches to drive.
 		if(_factoryReset && hasPanel())
 			runFactoryReset();
+	}
+
+	bool Sc55Board::setKeyTuning(const uint32_t* ratios)
+	{
+		if(!ratios)
+		{
+			m_gp.setVoicePitchSource({});
+			return true;
+		}
+		// These allocation records belong to the SC-55mkII 1.01 control program.
+		if(m_roms.model != DeviceModel::Sc55Mk2 || baseLib::MD5(m_roms.programRom) != baseLib::MD5("63b24c7193ce34afefce9cec32ac39f0"))
+			return false;
+		m_gp.setVoicePitchSource([this, ratios](uint32_t slot) -> GP::VoiceSource
+		{
+			const auto part = m_sram[0x4e78 + slot];
+			const auto key = m_sram[0x5118 + slot];  // incoming key, before drum mapping / key shift
+			if(part >= 16 || key >= 128)
+				return {};
+			const auto channel = m_sram[0x4c + 0x70 * part];  // GS Rx Channel, 16 = Off
+			if(channel >= 16) return {};
+			return {ratios + channel * 128 + key, static_cast<uint8_t>(channel / 4)};
+		});
+		return true;
 	}
 
 	void Sc55Board::powerCycle()

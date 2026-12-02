@@ -108,6 +108,8 @@ namespace emu88Lib
 		// rate does not drift against the sample clock) and the GP renders
 		// once.
 		SampleFrame renderSample();
+		bool setKeyTuning(const uint32_t* ratios);
+		const auto& dryGroups() const { return m_gp.dryGroups(); }
 
 		// ---- MIDI ----
 		// Raw wire bytes. The original receives DIN MIDI on the H8 SCI; the

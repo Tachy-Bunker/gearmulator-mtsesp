@@ -89,13 +89,17 @@ struct emu88_data
 		synthLib::TAudioOutputs outputs{};
 		outputs[0] = left.data();
 		outputs[1] = right.data();
+		render(outputs, 2, _frames);
+	}
 
+	void render(synthLib::TAudioOutputs& outputs, uint32_t channels, uint32_t _frames)
+	{
 		if(!resampler)
 		{
 			renderDevice(outputs, _frames);
 			return;
 		}
-		resampler->process(outputs, 2, _frames, false, [this](synthLib::TAudioOutputs& _out, const uint32_t _count)
+		resampler->process(outputs, channels, _frames, false, [this](synthLib::TAudioOutputs& _out, const uint32_t _count)
 		{
 			renderDevice(_out, _count);
 		});
@@ -293,6 +297,13 @@ void emu88_set_stereo_output_samplerate(const emu88_context _context, const doub
 	_context->updateResampler();
 }
 
+emu88_return_code emu88_set_key_tuning(const emu88_context context, const uint32_t* ratios)
+{
+	if(!context || !context->device)
+		return EMU88_RC_INVALID_ARGUMENT;
+	return context->device->setKeyTuning(ratios) ? EMU88_RC_OK : EMU88_RC_FAILED;
+}
+
 emu88_return_code emu88_open_synth(const emu88_context _context)
 {
 	if(!_context)
@@ -481,6 +492,20 @@ int emu88_is_display_on(const emu88_context _context, const unsigned _screen)
 }
 
 // ---- audio
+
+emu88_return_code emu88_render_sc55_outputs(const emu88_context context, float* const* buffers, uint32_t pairs, uint32_t frames)
+{
+	if(!context || !context->device || !buffers || pairs < 1 || pairs > 5)
+		return EMU88_RC_INVALID_ARGUMENT;
+	synthLib::TAudioOutputs outputs{};
+	for(uint32_t ch = 0; ch < pairs * 2; ++ch)
+	{
+		if(!buffers[ch]) return EMU88_RC_INVALID_ARGUMENT;
+		outputs[ch] = buffers[ch];
+	}
+	context->render(outputs, pairs * 2, frames);
+	return EMU88_RC_OK;
+}
 
 void emu88_render_float(const emu88_context _context, float* _stream, const uint32_t _length)
 {

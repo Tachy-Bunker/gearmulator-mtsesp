@@ -343,6 +343,11 @@ namespace emu88Lib
 		return g_cpuClockHz;
 	}
 
+	bool HardwareDevice::setKeyTuning(const uint32_t* ratios)
+	{
+		return m_sc55 && m_sc55->setKeyTuning(ratios);
+	}
+
 	bool HardwareDevice::isValid() const
 	{
 		return (m_sc88 && m_sc88->isValid()) || (m_sc88Pro && m_sc88Pro->isValid()) ||
@@ -763,6 +768,16 @@ namespace emu88Lib
 			m_analogOutput.process(left, right);
 		if(_outputs[0]) _outputs[0][_index] = left;
 		if(_outputs[1]) _outputs[1][_index] = right;
+		if(m_sc55 && _outputs[2])
+		{
+			const auto& groups = m_sc55->dryGroups();
+			const float gain = 32.0f * g_dacScale * m_boardGain.a;
+			for(size_t i = 0; i < groups.size(); ++i)
+			{
+				if(_outputs[2 + 2*i]) _outputs[2 + 2*i][_index] = groups[i].first * gain;
+				if(_outputs[3 + 2*i]) _outputs[3 + 2*i][_index] = groups[i].second * gain;
+			}
+		}
 		if(++m_holdPhase == m_analogOutput.oversampling())
 			m_holdPhase = 0;
 	}

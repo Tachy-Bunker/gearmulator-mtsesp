@@ -181,6 +181,14 @@ EMU88_EXPORT void emu88_set_stereo_output_samplerate(emu88_context context, doub
 
 /* Builds and boots the selected device. Blocks while the firmware runs (see EMU88_BOOT_*). */
 EMU88_EXPORT emu88_return_code emu88_open_synth(emu88_context context);
+/* Install 16 x 128 channel/key pitch ratios in unsigned Q16.16 (65536 is unison).
+ * The caller owns the table and may update it between renders. Pass NULL to detach.
+ * Returns EMU88_RC_FAILED for cores or firmware revisions without a voice pitch hook. */
+EMU88_EXPORT emu88_return_code emu88_set_key_tuning(emu88_context context, const uint32_t* ratios);
+/* SC-55mkII pitch-hook output. The first stereo pair is the hardware mix, followed by
+ * up to four dry channel groups (1-4, 5-8, 9-12, 13-16). One planar buffer per channel. */
+EMU88_EXPORT emu88_return_code emu88_render_sc55_outputs(emu88_context context, float* const* buffers,
+                                                        uint32_t pairs, uint32_t frames);
 EMU88_EXPORT void emu88_close_synth(emu88_context context);
 EMU88_EXPORT int emu88_is_open(emu88_context context);
 /* The rate emu88_render_*() produce right now; 0 while closed. */

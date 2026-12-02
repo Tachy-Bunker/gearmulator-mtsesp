@@ -18,6 +18,9 @@
 #include "88lib/c_interface.h"
 
 #include "clap/clap.h"
+#ifdef EMU88_MTS_ESP
+#include "sc55Tuning.h"
+#endif
 
 #include <algorithm>
 #include <cstdarg>
@@ -45,6 +48,11 @@ namespace emu88ClapHeadless
 
 		const char* const g_features[] = {
 			CLAP_PLUGIN_FEATURE_INSTRUMENT, CLAP_PLUGIN_FEATURE_SYNTHESIZER, CLAP_PLUGIN_FEATURE_STEREO, nullptr};
+#ifdef EMU88_MTS_ESP
+		constexpr const char* g_outputs[] = {"Output", "Dry MIDI 1-4", "Dry MIDI 5-8", "Dry MIDI 9-12", "Dry MIDI 13-16"};
+#else
+		constexpr const char* g_outputs[] = {"Output"};
+#endif
 
 		struct Descriptor
 		{
@@ -58,6 +66,13 @@ namespace emu88ClapHeadless
 
 		void createDescriptors()
 		{
+#ifdef EMU88_MTS_ESP
+			g_descriptors.resize(1);
+			auto& tuned = g_descriptors.front();
+			tuned.device = EMU88_DEVICE_SC55MK2;
+			tuned.id = "com.exomusica.88emu.sc55mkii.mtsesp";
+			tuned.name = "88emu_SC55mkII_MTS-ESP";
+#else
 			const auto count = emu88_get_device_count();
 			g_descriptors.resize(static_cast<size_t>(std::max(count, 0)));
 
@@ -74,6 +89,7 @@ namespace emu88ClapHeadless
 				d.id = std::string("com.theusualsuspects.88emuclapheadless.") + (key ? key : "unknown");
 			}
 
+#endif
 			// The strings do not move any more
 			for(auto& d : g_descriptors)
 			{
@@ -87,6 +103,10 @@ namespace emu88ClapHeadless
 				c.support_url = "";
 				c.version = emu88_get_library_version_string();
 				c.description = "88emu headless, for DOSBox and other emulators";
+#ifdef EMU88_MTS_ESP
+				c.description = "Roland SC-55mkII 1.01 with continuous MTS-ESP voice tuning";
+				c.support_url = "https://exomusica.com/resource/1";
+#endif
 				c.features = g_features;
 			}
 		}
@@ -147,15 +167,15 @@ namespace emu88ClapHeadless
 				m_plugin.get_extension = [](const clap_plugin_t* _p, const char* _id) { return self(_p)->getExtension(_id); };
 				m_plugin.on_main_thread = [](const clap_plugin_t*) {};
 
-				m_audioPorts.count = [](const clap_plugin_t*, const bool _isInput) -> uint32_t { return _isInput ? 0 : 1; };
+				m_audioPorts.count = [](const clap_plugin_t*, const bool _isInput) -> uint32_t { return _isInput ? 0 : std::size(g_outputs); };
 				m_audioPorts.get = [](const clap_plugin_t*, const uint32_t _index, const bool _isInput, clap_audio_port_info_t* _info)
 				{
-					if(_isInput || _index != 0)
+					if(_isInput || _index >= std::size(g_outputs))
 						return false;
 					*_info = {};
-					_info->id = 0;
-					std::snprintf(_info->name, sizeof(_info->name), "%s", "Output");
-					_info->flags = CLAP_AUDIO_PORT_IS_MAIN;
+					_info->id = _index;
+					std::snprintf(_info->name, sizeof(_info->name), "%s", g_outputs[_index]);
+					_info->flags = _index == 0 ? CLAP_AUDIO_PORT_IS_MAIN : 0;
 					_info->channel_count = 2;
 					_info->port_type = CLAP_PORT_STEREO;
 					_info->in_place_pair = CLAP_INVALID_ID;
@@ -250,7 +270,16 @@ namespace emu88ClapHeadless
 					return false;
 				}
 
+#ifdef EMU88_MTS_ESP
+				if(emu88_set_key_tuning(m_context, m_tuning.data()) != EMU88_RC_OK)
+				{
+					log(CLAP_LOG_ERROR, "This port needs SC-55mkII control ROM 1.01 (R00233567).");
+					deactivate();
+					return false;
+				}
+#else
 				m_interleaved.assign(static_cast<size_t>(std::max<uint32_t>(_maxFrames, 1)) * 2, 0.0f);
+#endif
 
 				log(CLAP_LOG_INFO, "%s started, %u Hz device rate, rendering at %u Hz", m_descriptor.name.c_str(),
 					emu88_get_device_samplerate(m_context), emu88_get_actual_stereo_output_samplerate(m_context));
@@ -276,7 +305,14 @@ namespace emu88ClapHeadless
 			{
 				if(_end <= _begin)
 					return;
-
+#ifdef EMU88_MTS_ESP
+				std::array<float*, 2 * std::size(g_outputs)> outputs{};
+				const auto pairs = std::min<uint32_t>(_process.audio_outputs_count, std::size(g_outputs));
+				for(uint32_t i = 0; i < pairs; ++i)
+					for(uint32_t ch = 0; ch < 2; ++ch)
+						outputs[2*i+ch] = _process.audio_outputs[i].data32[ch] + _begin;
+				emu88_render_sc55_outputs(m_context, outputs.data(), pairs, _end - _begin);
+#else
 				const auto& out = _process.audio_outputs[0];
 				float* left = out.data32[0];
 				float* right = out.data32[1];
@@ -295,9 +331,10 @@ namespace emu88ClapHeadless
 					}
 					pos += count;
 				}
+#endif
 			}
 
-			void playEvent(const clap_event_header_t& _header) const
+			void playEvent(const clap_event_header_t& _header)
 			{
 				if(_header.space_id != CLAP_CORE_EVENT_SPACE_ID)
 					return;
@@ -307,6 +344,9 @@ namespace emu88ClapHeadless
 				case CLAP_EVENT_MIDI:
 					{
 						const auto& e = reinterpret_cast<const clap_event_midi_t&>(_header);
+#ifdef EMU88_MTS_ESP
+						if(!m_tuning.accept(e.data[0], e.data[1], e.data[2])) break;
+#endif
 						const uint32_t msg = e.data[0] | (e.data[1] << 8) | (e.data[2] << 16);
 						emu88_play_msg_on_port(m_context, e.port_index, msg);
 					}
@@ -314,6 +354,9 @@ namespace emu88ClapHeadless
 				case CLAP_EVENT_MIDI_SYSEX:
 					{
 						const auto& e = reinterpret_cast<const clap_event_midi_sysex_t&>(_header);
+#ifdef EMU88_MTS_ESP
+						if(e.buffer && m_tuning.parse(e.buffer, e.size)) break;
+#endif
 						if(e.buffer && e.size)
 							emu88_play_sysex_on_port(m_context, e.port_index, e.buffer, e.size);
 					}
@@ -328,7 +371,15 @@ namespace emu88ClapHeadless
 				if(!m_context || _process.audio_outputs_count < 1 || _process.audio_outputs[0].channel_count < 2)
 					return CLAP_PROCESS_ERROR;
 
-				_process.audio_outputs[0].constant_mask = 0;
+				for(uint32_t i = 0; i < _process.audio_outputs_count; ++i)
+				{
+					const auto& bus = _process.audio_outputs[i];
+					if(bus.channel_count < 2 || !bus.data32 || !bus.data32[0] || !bus.data32[1]) return CLAP_PROCESS_ERROR;
+					_process.audio_outputs[i].constant_mask = 0;
+				}
+#ifdef EMU88_MTS_ESP
+				m_tuning.refresh();
+#endif
 
 				const auto frames = _process.frames_count;
 				const auto* events = _process.in_events;
@@ -369,7 +420,11 @@ namespace emu88ClapHeadless
 			clap_plugin_note_ports_t m_notePorts{};
 
 			emu88_context m_context = nullptr;
+#ifdef EMU88_MTS_ESP
+			Sc55Tuning m_tuning;
+#else
 			std::vector<float> m_interleaved;
+#endif
 		};
 
 		// ---- factory

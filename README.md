@@ -1,5 +1,7 @@
 # Gearmulator
 
+This fork adds continuous MTS-ESP tuning to **Osirus_MTS-ESP** and **OsTIrus_MTS-ESP** (VST3 and CLAP), and to **88emu_SC55mkII_MTS-ESP** (CLAP, SC-55mkII firmware 1.01). Each port has its own plug-in ID. See the [setup guide, tested firmware and development plan](docs/mts-esp-plan.md).
+
 [![CMake][s0]][l0] [![Nightly][s1]][l1] ![GPLv3][s2] [![Discord][s3]][l3]
 
 [s0]: https://github.com/dsp56300/gearmulator/actions/workflows/cmake.yml/badge.svg
