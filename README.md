@@ -1,6 +1,35 @@
-# Gearmulator
+# Gearmulator MTS-ESP microtuning port
 
-This fork adds continuous MTS-ESP tuning to **Osirus_MTS-ESP** and **OsTIrus_MTS-ESP** (VST3 and CLAP), and to **88emu_SC55mkII_MTS-ESP** (CLAP, SC-55mkII firmware 1.01). Each port has its own plug-in ID. See the [setup guide, tested firmware and development plan](docs/mts-esp-plan.md).
+**Tachy Bunker made this MTS-ESP microtuning port of Gearmulator to support the [Exomusica project](https://exomusica.com/resource/1).** The Windows x64 port includes seven instruments and five mixer effects in VST3 and CLAP. Look for `_MTS-ESP` on instruments and `_MTS-ESPFX` on effects. Their distinct plug-in IDs let them coexist with upstream Gearmulator. Supply the firmware for the model you want to play.
+
+### Playing in a tuning
+
+Load an MTS-ESP master in your DAW, choose a scale, and route MIDI to the port. The graphical instrument’s **MTS-ESP** control shows the master connection and scale. In **Continuous** mode, changing the tuning also moves notes you are holding. The client follows the tuning for the incoming MIDI channel and skips keys the master marks as unmapped. With the master disconnected, the port can receive local MIDI Tuning Standard SysEx. In the mixer effects, tuning acts on MIDI voices. Incoming audio keeps its pitch.
+
+The Virus, Waldorf, Nord and JP ports obtain independent pitches by placing copies of a sound on spare multitimbral parts. Each attack takes the first free part. Held and sustained notes keep theirs, and a full pool skips the new attack. Once a key and its pedal are released, reusing that part can bend a lingering release tail. **Tune at note-on** keeps each attack at its initial tuning. **Native** mode restores the firmware’s normal polyphony and turns microtuning off. The graphical 88emu uses a separate, firmware-specific voice pitch control.
+
+| Instrument | Independent tuning and limits |
+|---|---|
+| **Osirus** · Virus A/B/C | Up to 16 parts. In a multi, each enabled timbre keeps its part and the others are shared. Disable unused timbres to give one sound more independent pitches. Held-note travel and performance bend share a ±48-semitone range from the assigned MIDI key. Patches that use the bend wheel as a modulation source can change timbre as they retune. Use the local device for MTS-ESP. |
+| **OsTIrus** · Virus TI/TI2/Snow | Same allocation and bend limits as Osirus. TI/TI2 provide up to 16 parts and Snow provides four. Both Virus FX versions keep one continuous external-input path per enabled timbre so spare tuning parts do not multiply its level. |
+| **Vavra** · microQ | Up to 16 independently tuned notes on copies of the first sound. The nearest MIDI key is chosen at attack. Subsequent travel is about ±2 semitones from that key. |
+| **Xenia** · Microwave XT | Up to eight independently tuned notes, with about ±2 semitones of travel after attack. Stress tests occasionally produced a brief transient, including in Native mode. |
+| **NodalRed2x** · Nord Lead 2X | Up to four independently tuned notes. A calibrated pitch-stick curve gives about ±3 semitones of travel after attack. Instrument only. |
+| **JE8086** · JP-8000/8080 | Two independently tuned notes using copies of the upper patch, with about ±2 semitones of travel after attack. MIDI tuning was tested with JP-8000 keyboard firmware 1.05. The FX audio inputs require complete JP-8080 rack firmware and remain unverified. |
+| **88emu** | Preserves native voice allocation. Verified tuning profiles are SC-55mkII and SC-155mkII 1.01, SCC-1A 1.30 and old-board MT-32 1.07. Other board or firmware revisions need their own verified pitch hook. The graphical instrument has a stereo mix. Separate headless Sound Canvas CLAPs add four dry stereo groups. |
+
+### Realtime performance and offline export
+
+**Performance** stores realtime and export quality per instance. The DAW always receives audio at its project rate. The resampler skips filtering when a channel’s entire retained sample history is silent, so active release tails still pass through the filter.
+
+| Instrument | Realtime processing | Offline export |
+|---|---|---|
+| **Osirus** | Firmware runs at 46,875 Hz. Faster and Ultrafast cap the DSP clock at 68% and 50%. | Full native rate with the realtime clock cap released. |
+| **OsTIrus** | Full follows the closest supported project rate. Faster uses 32 kHz. Ultrafast uses 32 kHz with a 50% clock cap. | Full, 2× or 4× when the engine supports the exact multiple, up to 96 kHz. An unavailable multiplier falls back to Full. A rate change waits for held notes and audible tails to finish. |
+| **Vavra / Xenia** | Fixed at 44.1 kHz and 40 kHz respectively. Faster and Ultrafast cap the DSP clock at 68% and 50%. | Full native rate and clock. |
+| **NodalRed2x / JE8086 / 88emu** | Native engine clock. | Native processing. |
+
+On a 13.4-second polyphonic lead passage, **Faster** reduced median process CPU time from 3.50 to 3.13 seconds on Osirus and from 10.66 to 7.14 seconds on OsTIrus. Lower clocks leave less headroom for demanding patches. Ultrafast sometimes used less total CPU while taking longer on individual audio callbacks. For firmware details, output routing, benchmark conditions and setup, see the [port guide and test notes](docs/mts-esp-plan.md).
 
 [![CMake][s0]][l0] [![Nightly][s1]][l1] ![GPLv3][s2] [![Discord][s3]][l3]
 

@@ -2,6 +2,18 @@
 
 ## Status and scope
 
+The local build trees, test artifacts and release exports were cleaned after the Windows plug-ins were copied elsewhere. References to files under `temp/` and `bin/` below describe the verification runs and their original output locations.
+
+### Windows VST3 re-export and README
+
+Re-exported the twelve installed Windows x64 port bundles (seven instruments and five effects) from the system VST3 folder into `bin/plugins/Release/VST3`. The distributable `bin/plugins/Release/Gearmulator-MTS-ESP-Windows-x64-VST3.zip` contains each bundle’s plug-in binary and module manifest. All 24 archived files matched the installed files by SHA-256. The README now introduces Tachy Bunker’s port for Exomusica and documents tuning, performance settings and per-instrument limits.
+
+### Remaining mixer FX
+
+Installed Osirus, Vavra, Xenia and JE8086 as per-user Windows CLAP and VST3 effects with the suffix `_MTS-ESPFX`. Both formats of all four effects retuned two held MIDI notes independently in local hosts. The running CLAP editors showed “MTS-ESP PORT BY TACHY BUNKER - DONATE AT EXOMUSICA.COM”. A hit test on each caption found the link to https://exomusica.com/resource/1, including on Vavra’s alternate front panel. Local screenshots for design review are in `temp/mts-host/rest-fx-qa`.
+
+External-input tests used a 733 Hz tone in both formats. On Osirus, select Static input with L + R. On Vavra, select Ext L+R as the filter noise source, raise Noise Level and hold a MIDI note. On Xenia, raise MixExternal and hold a MIDI note. All three passed the tone and returned to silence when the source was muted. JE8086 exposes its external inputs with JP-8080 rack firmware. Only MIDI retuning and the editor were verified using the available JP-8000 keyboard firmware.
+
 ### OsTIrus mixer FX pilot
 
 Built and installed `OsTIrus_MTS-ESPFX` for Windows CLAP and VST3 in the per-user `Programs/Common` plug-in folders under `dsp56300`. In FL Studio, rescan plug-ins and load the FX version on the source's mixer track. Set **Input Mode** to **Static** and **Input Select** to **L + R** to hear external audio continuously. For MIDI-gated processing, select **Dynamic** and route MIDI to the effect. MTS-ESP controls the pitch of MIDI voices. The incoming audio keeps its own pitch.
