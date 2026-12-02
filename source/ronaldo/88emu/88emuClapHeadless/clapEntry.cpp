@@ -48,7 +48,7 @@ namespace emu88ClapHeadless
 
 		const char* const g_features[] = {
 			CLAP_PLUGIN_FEATURE_INSTRUMENT, CLAP_PLUGIN_FEATURE_SYNTHESIZER, CLAP_PLUGIN_FEATURE_STEREO, nullptr};
-#ifdef EMU88_MTS_ESP
+#if defined(EMU88_MTS_ESP) && !defined(EMU88_MTS_LA)
 		constexpr const char* g_outputs[] = {"Output", "Dry MIDI 1-4", "Dry MIDI 5-8", "Dry MIDI 9-12", "Dry MIDI 13-16"};
 #else
 		constexpr const char* g_outputs[] = {"Output"};
@@ -69,9 +69,9 @@ namespace emu88ClapHeadless
 #ifdef EMU88_MTS_ESP
 			g_descriptors.resize(1);
 			auto& tuned = g_descriptors.front();
-			tuned.device = EMU88_DEVICE_SC55MK2;
-			tuned.id = "com.exomusica.88emu.sc55mkii.mtsesp";
-			tuned.name = "88emu_SC55mkII_MTS-ESP";
+			tuned.device = EMU88_TUNED_DEVICE;
+			tuned.id = EMU88_TUNED_ID;
+			tuned.name = EMU88_TUNED_NAME;
 #else
 			const auto count = emu88_get_device_count();
 			g_descriptors.resize(static_cast<size_t>(std::max(count, 0)));
@@ -104,7 +104,10 @@ namespace emu88ClapHeadless
 				c.version = emu88_get_library_version_string();
 				c.description = "88emu headless, for DOSBox and other emulators";
 #ifdef EMU88_MTS_ESP
-				c.description = "Roland SC-55mkII 1.01 with continuous MTS-ESP voice tuning";
+				c.description = "Sound Canvas with continuous MTS-ESP voice tuning and four dry stereo groups";
+#ifdef EMU88_MTS_LA
+				c.description = "MT-32 1.07 with continuous MTS-ESP partial tuning";
+#endif
 				c.support_url = "https://exomusica.com/resource/1";
 #endif
 				c.features = g_features;
@@ -273,7 +276,9 @@ namespace emu88ClapHeadless
 #ifdef EMU88_MTS_ESP
 				if(emu88_set_key_tuning(m_context, m_tuning.data()) != EMU88_RC_OK)
 				{
-					log(CLAP_LOG_ERROR, "This port needs SC-55mkII control ROM 1.01 (R00233567).");
+					log(CLAP_LOG_ERROR, "%s requires control ROM %s.", m_descriptor.name.c_str(),
+						m_descriptor.device == EMU88_DEVICE_MT32_OLD ? "MT-32 1.07" :
+						m_descriptor.device == EMU88_DEVICE_SCC1A ? "1.30 (R00128567)" : "1.01 (R00233567)");
 					deactivate();
 					return false;
 				}

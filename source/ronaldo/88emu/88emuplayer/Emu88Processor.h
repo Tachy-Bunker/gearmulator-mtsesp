@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef EMU88_TUNED_PLAYER
+#include "88emuClapHeadless/sc55Tuning.h"
+#endif
+
 #include "synthLib/stereoPeakLimiter.h"
 
 #include "jucePlayerLib/midiPlayer.h"
@@ -56,7 +60,11 @@ namespace emu88Player
 
 		juce::AudioProcessorEditor* createEditor() override;
 		bool hasEditor() const override { return true; }
+#ifdef EMU88_TUNED_PLAYER
+		const juce::String getName() const override { return "88emu_MTS-ESP"; }
+#else
 		const juce::String getName() const override { return "88emuPlayer"; }
+#endif
 		bool acceptsMidi() const override { return true; }
 		bool producesMidi() const override { return true; }
 		bool isMidiEffect() const override { return false; }
@@ -66,8 +74,14 @@ namespace emu88Player
 		void setCurrentProgram(int) override {}
 		const juce::String getProgramName(int) override { return {}; }
 		void changeProgramName(int, const juce::String&) override {}
+#ifdef EMU88_TUNED_PLAYER
+		void getStateInformation(juce::MemoryBlock& destination) override;
+		void setStateInformation(const void* data, int size) override;
+		emu88ClapHeadless::Sc55Tuning& tuning() { return m_tuning; }
+#else
 		void getStateInformation(juce::MemoryBlock& _destination) override { _destination.reset(); }
 		void setStateInformation(const void*, int) override {}
+#endif
 
 		emu88Lib::HardwareDevice* hardware() const { return m_device.get(); }
 		jucePlayer::MidiPlayer& midiPlayer() { return m_midiPlayer; }
@@ -223,6 +237,9 @@ namespace emu88Player
 		std::string m_romFolder;
 		std::unique_ptr<juce::PropertiesFile> m_ownedConfig;
 		juce::PropertiesFile* m_config = nullptr;
+#ifdef EMU88_TUNED_PLAYER
+		emu88ClapHeadless::Sc55Tuning m_tuning;
+#endif
 		std::unique_ptr<emu88Lib::HardwareDevice> m_device;
 		std::unique_ptr<synthLib::Plugin> m_engine;
 		std::unique_ptr<jucePlayer::PortMidiBridge> m_portMidiBridge;
@@ -232,7 +249,11 @@ namespace emu88Player
 		std::vector<uint8_t> m_styleCard;
 		// The style card image m_styleCard is one card of, see styleCardIndex().
 		std::vector<uint8_t> m_styleCardImage;
+#ifdef EMU88_TUNED_PLAYER
+		emu88Lib::DeviceModel m_deviceModel = emu88Lib::DeviceModel::Sc55Mk2;
+#else
 		emu88Lib::DeviceModel m_deviceModel = emu88Lib::DeviceModel::Sc88Pro;
+#endif
 		std::atomic<bool> m_reverseOutputChannels{false};
 		std::atomic<float> m_outputGain{kUnityOutputGain};
 		std::atomic<bool> m_limiterEnabled{true};

@@ -79,6 +79,50 @@ namespace jeLib
 		return 88200.0f;
 	}
 
+	bool Device::prepareMtsParts()
+	{
+		using namespace synthLib;
+		std::vector<SMidiEvent> upper;
+		if (!m_state.createTempPerformanceDumps(upper, PerformanceData::PatchUpper))
+		{
+			m_midiIn.emplace_back(MidiEventSource::Internal).sysex =
+				State::createPerformanceRequest(AddressArea::PerformanceTemp, UserPerformanceArea::UserPerformance01);
+			return false;
+		}
+		auto transmit = [this](State::Dump sysex)
+		{
+			m_midiIn.emplace_back(synthLib::MidiEventSource::Internal).sysex = std::move(sysex);
+		};
+		for (auto& event : upper)
+		{
+			const auto address = State::getAddress(event.sysex) +
+				static_cast<uint32_t>(PerformanceData::PatchLower) - static_cast<uint32_t>(PerformanceData::PatchUpper);
+			if (State::setAddress(event.sysex, address) && State::updateChecksum(event.sysex))
+				transmit(std::move(event.sysex));
+		}
+		transmit(State::createParameterChange(PerformanceData::PartUpper, Part::MidiChannel, 0));
+		transmit(State::createParameterChange(PerformanceData::PartLower, Part::MidiChannel, 1));
+		for (const auto layer : {PerformanceData::PatchUpper, PerformanceData::PatchLower})
+		{
+			transmit(State::createParameterChange(layer, Patch::BendRangeUp, 2));
+			transmit(State::createParameterChange(layer, Patch::BendRangeDown, 2));
+		}
+		return true;
+	}
+
+	void Device::restoreMtsParts()
+	{
+		std::vector<synthLib::SMidiEvent> original;
+		if (m_state.createTempPerformanceDumps(original))
+			m_midiIn.insert(m_midiIn.end(), original.begin(), original.end());
+	}
+
+	bool Device::mtsPatchChanged(const synthLib::SMidiEvent& e)
+	{
+		return e.sysex.size() >= 12 && e.sysex[1] == 0x41 && e.sysex[5] == static_cast<uint8_t>(SysexByte::CommandIdDataSet1)
+			&& State::getAddressArea(e.sysex) == AddressArea::PerformanceTemp;
+	}
+
 	bool Device::isValid() const
 	{
 		return m_je8086 != nullptr;

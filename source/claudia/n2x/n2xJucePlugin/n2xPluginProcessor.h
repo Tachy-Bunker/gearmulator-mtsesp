@@ -1,10 +1,10 @@
 #pragma once
 
-#include "jucePluginEditorLib/pluginProcessor.h"
+#include "jucePluginEditorLib/mtsPartProcessor.h"
 
 namespace n2xJucePlugin
 {
-	class AudioPluginAudioProcessor : public jucePluginEditorLib::Processor
+	class AudioPluginAudioProcessor : public jucePluginEditorLib::MtsPartProcessor
 	{
 	public:
 	    AudioPluginAudioProcessor();

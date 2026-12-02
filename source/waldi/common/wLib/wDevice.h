@@ -17,6 +17,13 @@ namespace wLib
 	protected:
 		virtual dsp56k::EsxiClock* getDspEsxiClock() const = 0;
 		void getDspClocks(std::vector<dsp56k::EsxiClock*>& _clocks) const override;
+		void sendMtsMidi(synthLib::SMidiEvent event) { stampOffset(event); sendMidiToSynth(event); }
+		static bool mtsPatchChanged(const synthLib::SMidiEvent& e)
+		{
+			if (e.sysex.size() < 7 || e.sysex[1] != 0x3e) return false;
+			const auto cmd = e.sysex[4];
+			return cmd == 0x10 || cmd == 0x11 || cmd == 0x17 || cmd == 0x20 || cmd == 0x21 || cmd == 0x24;
+		}
 
 		// the product's synth: the MIDI bytes its firmware sent, MIDI for its firmware, and its state mirror
 		virtual void receiveMidiBytes(std::vector<uint8_t>& _bytes) = 0;

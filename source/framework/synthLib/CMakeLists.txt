@@ -84,6 +84,10 @@ set_property(TARGET synthLib PROPERTY FOLDER "Gearmulator")
 target_include_directories(synthLib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
 
 if(BUILD_TESTING)
+	add_executable(mtsPartRouter_test mtsPartRouter_test.cpp)
+	target_include_directories(mtsPartRouter_test PRIVATE ${CMAKE_SOURCE_DIR}/source/3rdparty/MTS-ESP)
+	add_test(NAME mtsPartRouter COMMAND mtsPartRouter_test)
+
 	add_executable(arpeggiator_test arpeggiator_test.cpp)
 	target_link_libraries(arpeggiator_test PRIVATE synthLib)
 	set_property(TARGET arpeggiator_test PROPERTY FOLDER "Tests")

@@ -104,6 +104,7 @@ namespace xt
 		static SysEx createTableData(const TableData& _table, uint32_t _tableIndex, bool _preview);
 
 		static SysEx createCombinedPatch(const std::vector<SysEx>& _dumps);
+		bool prepareMtsParts();
 		static bool splitCombinedPatch(std::vector<SysEx>& _dumps, const SysEx& _combinedSingle);
 
 		static SysexCommand getCommand(const SysEx& _data);

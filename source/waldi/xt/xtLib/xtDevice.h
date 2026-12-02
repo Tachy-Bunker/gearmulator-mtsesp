@@ -26,6 +26,10 @@ namespace xt
 		uint32_t getChannelCountOut() override;
 
 		bool canModifyDspClock() const override { return true; }
+		static constexpr uint8_t TuningParts = 8;
+		static constexpr double TuningBendRange = 2;
+		bool prepareMtsParts() { return m_state.prepareMtsParts(); }
+		void restoreMtsParts();
 
 	protected:
 		void processAudio(const synthLib::TAudioInputs& _inputs, const synthLib::TAudioOutputs& _outputs, size_t _samples) override;

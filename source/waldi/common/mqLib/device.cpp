@@ -45,6 +45,12 @@ namespace mqLib
 
 	Device::~Device() = default;
 
+	void Device::restoreMtsParts()
+	{
+		std::vector<uint8_t> data;
+		if (m_state.getState(data, synthLib::StateTypeGlobal)) m_state.setState(data, synthLib::StateTypeGlobal);
+	}
+
 	uint32_t Device::getInternalLatencyMidiToOutput() const
 	{
 		return 0;

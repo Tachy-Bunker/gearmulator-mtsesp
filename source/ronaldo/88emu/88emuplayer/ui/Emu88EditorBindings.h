@@ -13,10 +13,19 @@
 namespace emu88Player::editor
 {
 	constexpr int g_defaultWidth = 1040;
+	#ifdef EMU88_TUNED_PLAYER
+	constexpr int g_defaultHeight = 346;
+	constexpr int g_tuningBarHeight = 28;
+#else
 	constexpr int g_defaultHeight = 318;
+#endif
 	// The project-wide links, same as every other plugin's skin carries.
 	constexpr auto g_websiteUrl = "https://dsp56300.wordpress.com";
+	#ifdef EMU88_TUNED_PLAYER
+	constexpr auto g_donateUrl = "https://exomusica.com/resource/1";
+#else
 	constexpr auto g_donateUrl = "https://paypal.me/dsp56300";
+#endif
 	constexpr int g_aboutWidth = 420;
 	constexpr int g_keyboardWidth = 460;
 	// Switches sharing a panel row differ by at most 3dp; the next row is 26dp

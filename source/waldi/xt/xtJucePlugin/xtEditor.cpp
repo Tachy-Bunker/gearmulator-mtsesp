@@ -1,4 +1,5 @@
 #include "xtEditor.h"
+#include "jucePluginEditorLib/mtsPartProcessor.h"
 
 #include "juceRmlPlugin/skinConverter/skinConverterOptions.h"
 
@@ -27,6 +28,7 @@ namespace xtJucePlugin
 	void Editor::create()
 	{
 		jucePluginEditorLib::Editor::create();
+		static_cast<jucePluginEditorLib::MtsPartProcessor&>(getProcessor()).bindMenus(*this);
 
 		if (auto* lcdArea = findChild("lcdArea", false))
 			m_lcd.reset(new XtLcd(lcdArea, m_controller));

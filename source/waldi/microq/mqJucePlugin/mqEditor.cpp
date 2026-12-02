@@ -1,4 +1,5 @@
 #include "mqEditor.h"
+#include "jucePluginEditorLib/mtsPartProcessor.h"
 
 #include <juceRmlPlugin/skinConverter/skinConverterOptions.h>
 
@@ -30,6 +31,7 @@ namespace mqJucePlugin
 	void Editor::create()
 	{
 		jucePluginEditorLib::Editor::create();
+		static_cast<jucePluginEditorLib::MtsPartProcessor&>(getProcessor()).bindMenus(*this);
 
 		m_frontPanel.reset(new FrontPanel(*this));
 

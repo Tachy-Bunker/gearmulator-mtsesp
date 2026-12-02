@@ -916,6 +916,52 @@ namespace xt
 		sendSysex({0xf0, wLib::IdWaldorf, IdMw2, wLib::IdDeviceOmni, static_cast<uint8_t>(SysexCommand::MultiRequest), static_cast<uint8_t>(_buf), _location, 0xf7});
 	}
 
+	bool State::prepareMtsParts()
+	{
+		const bool multi = isMultiMode();
+		auto patch = multi ? m_currentMultiSingles[0] : m_currentInstrumentSingles[0];
+		if (!isValid(patch))
+		{
+			requestSingle(multi ? LocationH::SingleEditBufferMultiMode : LocationH::SingleEditBufferSingleMode, 0);
+			return false;
+		}
+		Multi setup{};
+		setup[0] = 0xf0;
+		setup[1] = wLib::IdWaldorf;
+		setup[2] = IdMw2;
+		setup[3] = wLib::IdDeviceOmni;
+		setup[4] = static_cast<uint8_t>(SysexCommand::MultiDump);
+		setup[5] = static_cast<uint8_t>(LocationH::MultiDumpMultiEditBuffer);
+		setup[IdxMultiParamFirst + static_cast<size_t>(MultiParameter::Volume)] = 127;
+		setup.back() = 0xf7;
+		for (uint8_t p = 0; p < 8; ++p)
+		{
+			const auto param = [&](MultiParameter id, uint8_t value) { setup[IdxMultiParamFirst + 28 * p + static_cast<size_t>(id)] = value; };
+			param(MultiParameter::Inst0MidiChannel, 2 + p);
+			param(MultiParameter::Inst0Volume, 127);
+			param(MultiParameter::Inst0Transpose, 64);
+			param(MultiParameter::Inst0Detune, 64);
+			param(MultiParameter::Inst0Pan, 64);
+			param(MultiParameter::Inst0Status, 1);
+			param(MultiParameter::Inst0VeloHigh, 127);
+			param(MultiParameter::Inst0KeyHigh, 127);
+		}
+		SysEx dump(setup.begin(), setup.end());
+		updateChecksum(dump, IdxMultiChecksumStart);
+		sendSysex({0xf0, wLib::IdWaldorf, IdMw2, wLib::IdDeviceOmni, static_cast<uint8_t>(SysexCommand::ModeDump), 1, 0xf7});
+		sendSysex(dump);
+		patch[IdxSingleBank] = static_cast<uint8_t>(LocationH::SingleEditBufferMultiMode);
+		patch[IdxSingleParamFirst + 5] = patch[IdxSingleParamFirst + 17] = 2;
+		for (uint8_t p = 0; p < 8; ++p)
+		{
+			patch[IdxSingleProgram] = p;
+			SysEx single(patch.begin(), patch.end());
+			updateChecksum(single, IdxSingleChecksumStart);
+			sendSysex(single);
+		}
+		return true;
+	}
+
 	void State::sendMulti(const std::vector<uint8_t>& _multiData) const
 	{
 		synthLib::SysexBuffer data = { 0xf0, wLib::IdWaldorf, IdMw2, wLib::IdDeviceOmni, static_cast<uint8_t>(SysexCommand::MultiDump), static_cast<uint8_t>(LocationH::MultiBankA), 0};

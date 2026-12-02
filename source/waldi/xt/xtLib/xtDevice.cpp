@@ -37,6 +37,12 @@ namespace xt
 		hw->resetMidiCounter();
 	}
 
+	void Device::restoreMtsParts()
+	{
+		std::vector<uint8_t> data;
+		if (m_state.getState(data, synthLib::StateTypeGlobal)) m_state.setState(data, synthLib::StateTypeGlobal);
+	}
+
 	float Device::getSamplerate() const
 	{
 		return 40000.0f;

@@ -42,6 +42,21 @@ namespace emu88Player
 		}
 
 		loadSkin(readSkinFromConfig());
+#ifdef EMU88_TUNED_PLAYER
+		addAndMakeVisible(m_tuningButton);
+		addAndMakeVisible(m_performanceButton);
+		addAndMakeVisible(m_credit);
+		m_tuningButton.onClick = [this] { showTuningMenu(); };
+		m_performanceButton.onClick = [this]
+		{
+			juce::PopupMenu menu;
+			menu.addSectionHeader("Realtime Quality");
+			menu.addItem(1, "Full (native board clock)", true, true);
+			menu.addSectionHeader("Export Quality");
+			menu.addItem(2, "Full (native board clock)", true, true);
+			menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&m_performanceButton));
+		};
+#endif
 
 		// An offline render sizes the editor itself, to the video resolution it was asked for, and
 		// has neither a message loop to run the timer nor a screen to put a notice on.
@@ -143,10 +158,39 @@ namespace emu88Player
 		attachRecordButton();
 	}
 
+#ifdef EMU88_TUNED_PLAYER
+	void Editor::showTuningMenu()
+	{
+		using Mode = emu88ClapHeadless::Sc55Tuning::Mode;
+		juce::PopupMenu menu;
+		{
+			const juce::ScopedLock lock(m_processor.getCallbackLock());
+			menu.addSectionHeader(m_processor.tuning().status());
+		}
+		const auto mode = m_processor.tuning().mode();
+		menu.addItem(1, "Continuous retuning", true, mode == Mode::Continuous);
+		menu.addItem(2, "Original tuning", true, mode == Mode::Off);
+		menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&m_tuningButton),
+			[safe = juce::Component::SafePointer<Editor>(this)](int id)
+			{
+				if (!safe || (id != 1 && id != 2)) return;
+				safe->m_processor.tuning().setMode(id == 1 ? Mode::Continuous : Mode::Off);
+				safe->m_processor.updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged(true));
+			});
+	}
+#endif
+
 	void Editor::resized()
 	{
-		if(m_rml)
-			m_rml->setBounds(getLocalBounds());
+		auto panel = getLocalBounds();
+#ifdef EMU88_TUNED_PLAYER
+		auto bar = panel.removeFromBottom(juce::roundToInt(getHeight() * static_cast<float>(g_tuningBarHeight) / g_defaultHeight));
+		m_tuningButton.setBounds(bar.removeFromLeft(bar.getHeight() * 3).reduced(1));
+		bar.removeFromLeft(2);
+		m_performanceButton.setBounds(bar.removeFromLeft(bar.getHeight() * 4).reduced(1));
+		m_credit.setBounds(bar);
+#endif
+		if(m_rml) m_rml->setBounds(panel);
 		// An offline render picks the editor's size from the video resolution, which is nothing
 		// the window should remember.
 		if(m_offline || m_settingGuiScale || getWidth() <= 0)

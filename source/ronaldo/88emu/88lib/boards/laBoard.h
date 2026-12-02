@@ -75,6 +75,7 @@ namespace emu88Lib
 
 		explicit LaBoard(const LaRomSet& roms);
 		bool isValid() const { return m_valid; }
+		bool setKeyTuning(const uint32_t* ratios);
 		LaModel model() const { return m_model; }
 		// The NMOS 8095/8098 takes three oscillator clocks per architectural state, the
 		// CHMOS 80C198 of the CM-32LN two.

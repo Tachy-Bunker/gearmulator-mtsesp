@@ -2,6 +2,9 @@
 #include "88emuplayer/app/Emu88LaunchOptions.h"
 
 #include "88emuplayer/ui/Emu88Editor.h"
+#ifdef EMU88_TUNED_PLAYER
+#include "88emuplayer/ui/Emu88PartEditor.h"
+#endif
 #include "jucePlayerLib/portMidiBridge.h"
 
 #include "88lib/boards/proe.h"
@@ -68,7 +71,7 @@ namespace emu88Player
 			collector.reset(44100.0);
 
 		const auto configuredModel = m_config->getIntValue(g_deviceModelKey,
-			static_cast<int>(emu88Lib::DeviceModel::Sc88Pro));
+			static_cast<int>(m_deviceModel));
 		if(configuredModel >= 0 && emu88Lib::isDeviceModelValue(static_cast<uint32_t>(configuredModel)))
 			m_deviceModel = static_cast<emu88Lib::DeviceModel>(configuredModel);
 
@@ -117,10 +120,16 @@ namespace emu88Player
 		m_styleCard = emu88Lib::ProE::cardInImage(m_styleCardImage, styleCardIndex());
 		auto params = createDeviceParams(m_deviceModel);
 		m_device = std::make_unique<emu88Lib::HardwareDevice>(params, bootOptions(), m_pcmCard, m_styleCard);
+#ifdef EMU88_TUNED_PLAYER
+		const bool tuningReady = m_device->isValid() && m_device->setKeyTuning(m_tuning.data());
+#endif
 		// Before the engine sees the device, so the first host rate it negotiates already
 		// includes the model's oversampling.
 		m_device->setAnalogOutputMode(m_analogOutputMode);
 		m_engine = std::make_unique<synthLib::Plugin>(m_device.get(), [](synthLib::Device*) { return nullptr; });
+#ifdef EMU88_TUNED_PLAYER
+		m_tuning.setFirmwareReady(tuningReady);
+#endif
 		m_toneCatalog = loadToneCatalog(m_deviceModel, m_toneCatalogError);
 		m_partState.setModel(m_deviceModel, m_toneCatalog);
 		m_laDialect = emu88Lib::mt32::isMt32Model(m_deviceModel);
@@ -211,8 +220,69 @@ namespace emu88Player
 		return config;
 	}
 
+#ifdef EMU88_TUNED_PLAYER
+	void Processor::getStateInformation(juce::MemoryBlock& destination)
+	{
+		const juce::ScopedLock lock(getCallbackLock());
+		juce::XmlElement state("MTS88");
+		state.setAttribute("model", static_cast<int>(m_deviceModel));
+		state.setAttribute("tuning", static_cast<int>(m_tuning.mode()));
+		const auto append = [&](const uint8_t* bytes, size_t count)
+		{
+			state.createNewChildElement("midi")->setAttribute("data", juce::String::toHexString(bytes, static_cast<int>(count), 0));
+		};
+		if (m_laDialect)
+		{
+			for (const auto& message : m_laState.createRestore()) append(message.data(), message.size());
+		}
+		else
+		{
+			for (const auto& event : PartEditorWindow::restoreGsSetup(m_deviceModel, m_partState.setup(), m_toneCatalog))
+			{
+				if (!event.sysex.empty()) append(event.sysex.data(), event.sysex.size());
+				else
+				{
+					const uint8_t bytes[]{event.a, event.b, event.c};
+					append(bytes, (event.a & 0xf0) == 0xc0 ? 2 : 3);
+				}
+			}
+		}
+		copyXmlToBinary(state, destination);
+	}
+
+	void Processor::setStateInformation(const void* data, int size)
+	{
+		const auto state = getXmlFromBinary(data, size);
+		if (!state || !state->hasTagName("MTS88")) return;
+		const auto model = state->getIntAttribute("model", -1);
+		if (model < 0 || !emu88Lib::isDeviceModelValue(static_cast<uint32_t>(model))) return;
+		const auto board = static_cast<emu88Lib::DeviceModel>(model);
+		if (!isModelAvailable(board) || !replaceDevice(board, false)) return;
+		const auto mode = state->getIntAttribute("tuning", 2);
+		m_tuning.setMode(mode == 0 ? emu88ClapHeadless::Sc55Tuning::Mode::Off : emu88ClapHeadless::Sc55Tuning::Mode::Continuous);
+		std::vector<synthLib::SMidiEvent> events;
+		for (const auto* entry : state->getChildWithTagNameIterator("midi"))
+		{
+			juce::MemoryBlock bytes;
+			bytes.loadFromHexString(entry->getStringAttribute("data"));
+			const auto size = bytes.getSize();
+			const auto* data = static_cast<const uint8_t*>(bytes.getData());
+			if (size >= 2 && data[0] == 0xf0 && data[size-1] == 0xf7)
+				events.emplace_back(synthLib::MidiEventSource::Host).sysex.assign(data, data + size);
+			else if (size >= 2 && size <= 3 && data[0] >= 0x80 && data[0] < 0xf0)
+				events.emplace_back(synthLib::MidiEventSource::Host, data[0], data[1], size == 3 ? data[2] : 0);
+		}
+		sendMidiEvents(events);
+	}
+#endif
+
 	bool Processor::isModelAvailable(const emu88Lib::DeviceModel _model)
 	{
+#ifdef EMU88_TUNED_PLAYER
+		using emu88Lib::DeviceModel;
+		if (_model != DeviceModel::Sc55Mk2 && _model != DeviceModel::Sc155Mk2 &&
+			_model != DeviceModel::Scc1a && _model != DeviceModel::Mt32Old) return false;
+#endif
 		return emu88Lib::RomLoader::isDeviceAvailable(_model);
 	}
 
@@ -239,6 +309,9 @@ namespace emu88Player
 	emu88Lib::BootOptions Processor::bootOptions() const
 	{
 		emu88Lib::BootOptions boot;
+#ifdef EMU88_TUNED_PLAYER
+		boot.fastBoot = true; // Bring the firmware to the MIDI-ready screen before a host recalls a patch.
+#endif
 		boot.factoryReset = m_config->getBoolValue(g_factoryResetOnLoadKey, boot.factoryReset);
 		boot.fastBoot = m_config->getBoolValue(g_fastBootKey, boot.fastBoot);
 		return boot;
@@ -377,6 +450,9 @@ namespace emu88Player
 		boot.initialPanelButtons = heldButtons;
 		auto replacementDevice =
 			std::make_unique<emu88Lib::HardwareDevice>(createDeviceParams(_model), boot, m_pcmCard, m_styleCard);
+#ifdef EMU88_TUNED_PLAYER
+		if (!replacementDevice->isValid() || !replacementDevice->setKeyTuning(m_tuning.data())) return false;
+#endif
 		replacementDevice->setAnalogOutputMode(m_analogOutputMode);
 		auto replacementEngine = std::make_unique<synthLib::Plugin>(
 			replacementDevice.get(), [](synthLib::Device*) { return nullptr; });
@@ -402,6 +478,9 @@ namespace emu88Player
 			previousEngine = std::move(m_engine);
 			previousDevice = std::move(m_device);
 			m_device = std::move(replacementDevice);
+#ifdef EMU88_TUNED_PLAYER
+			m_tuning.setFirmwareReady(true);
+#endif
 			m_engine = std::move(replacementEngine);
 			m_deviceModel = _model;
 			++m_deviceGeneration;
@@ -444,6 +523,10 @@ namespace emu88Player
 
 	void Processor::deliverMidi(const synthLib::SMidiEvent& _event)
 	{
+#ifdef EMU88_TUNED_PLAYER
+		if (!_event.sysex.empty() && m_tuning.parse(_event.sysex.data(), static_cast<uint32_t>(_event.sysex.size()))) return;
+		if (_event.sysex.empty() && !m_tuning.accept(_event.a, _event.b, _event.c)) return;
+#endif
 		m_engine->addMidiEvent(_event);
 		m_partState.process(_event);
 		if(m_laDialect)
@@ -647,6 +730,10 @@ namespace emu88Player
 
 	void Processor::processBlock(juce::AudioBuffer<float>& _buffer, juce::MidiBuffer& _midi)
 	{
+#ifdef EMU88_TUNED_PLAYER
+		m_tuning.refresh();
+		if (!m_tuning.firmwareReady()) { _buffer.clear(); _midi.clear(); return; }
+#endif
 		juce::ScopedNoDenormals noDenormals;
 		_buffer.clear();
 		if(!m_engine || !m_device || !m_device->isValid())

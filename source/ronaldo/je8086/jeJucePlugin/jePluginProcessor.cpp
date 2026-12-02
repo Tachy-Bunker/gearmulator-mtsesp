@@ -23,7 +23,7 @@ namespace jeJucePlugin
 	class Controller;
 
 	AudioPluginAudioProcessor::AudioPluginAudioProcessor() :
-	    Processor(BusesProperties()
+	    MtsPartProcessor(BusesProperties()
 	                   .withOutput("Out AB", juce::AudioChannelSet::stereo(), true)
 	                   .withInput("Input", juce::AudioChannelSet::stereo(), true)
 		, {}, pluginLib::initProcessorProperties())
@@ -63,7 +63,7 @@ namespace jeJucePlugin
 
 	synthLib::Device* AudioPluginAudioProcessor::newDevice(const synthLib::DeviceCreateParams& _params)
 	{
-		return new jeLib::Device(_params);
+		return createTunedDevice<jeLib::Device>(_params);
 	}
 
 	void AudioPluginAudioProcessor::getRemoteDeviceParams(synthLib::DeviceCreateParams& _params) const

@@ -61,11 +61,19 @@ namespace emu88Player
                                                      ? root
                                                      : baseLib::filesystem::getSpecialFolderPath(
                                                            baseLib::filesystem::SpecialFolderType::UserDocuments)) +
+#ifdef EMU88_TUNED_PLAYER
+            "The Usual Suspects/88emu_MTS-ESP/";
+#else
             "The Usual Suspects/88emuPlayer/";
+#endif
     }
 
     juce::File romSearchFolder(const LaunchOptions& options)
     {
+#ifdef EMU88_TUNED_PLAYER
+        if (const auto* path = std::getenv("EMU88_ROM_PATH"); path && *path && !options.has("rom-dir"))
+            return launchFile(path);
+#endif
         return launchFile(options.has("rom-dir") ? options.get("rom-dir") : defaultDataFolder());
     }
 

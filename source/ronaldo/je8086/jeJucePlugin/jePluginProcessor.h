@@ -5,11 +5,11 @@
 
 #include "jeLib/rom.h"
 
-#include "jucePluginEditorLib/pluginProcessor.h"
+#include "jucePluginEditorLib/mtsPartProcessor.h"
 
 namespace jeJucePlugin
 {
-	class AudioPluginAudioProcessor : public jucePluginEditorLib::Processor
+	class AudioPluginAudioProcessor : public jucePluginEditorLib::MtsPartProcessor
 	{
 	public:
 	    AudioPluginAudioProcessor();

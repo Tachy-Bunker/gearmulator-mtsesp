@@ -33,6 +33,12 @@ namespace jeLib
 		~Device() override;
 
 		float getSamplerate() const override;
+		static constexpr uint8_t TuningParts = 2;
+		static constexpr double TuningBendRange = 2;
+		bool prepareMtsParts();
+		void restoreMtsParts();
+		void sendMtsMidi(const synthLib::SMidiEvent& event) { m_midiIn.push_back(event); }
+		static bool mtsPatchChanged(const synthLib::SMidiEvent& event);
 		bool isValid() const override;
 		bool getState(std::vector<uint8_t>& _state, synthLib::StateType _type) override;
 		bool setState(const std::vector<uint8_t>& _state, synthLib::StateType _type) override;

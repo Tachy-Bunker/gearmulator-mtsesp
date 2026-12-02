@@ -26,4 +26,9 @@ buildSkinHeader()
 
 juce_add_binary_data(jeJucePlugin_BinaryData SOURCES ${ASSETS} ${ASSETS_SKINS})
 
-createJucePluginWithFX(jeJucePlugin "JE8086" "Tjpv" "Tjpf" jeJucePlugin_BinaryData jeLib jeLib/device.h jeLib::Device)
+createJucePluginWithFX(jeJucePlugin "JE8086_MTS-ESP" "XmJe" "XfJe" jeJucePlugin_BinaryData jeLib jeLib/device.h jeLib::Device)
+
+target_link_libraries(jeJucePlugin PRIVATE mtsEspClient)
+if(TARGET jeJucePlugin_FX)
+	target_link_libraries(jeJucePlugin_FX PRIVATE mtsEspClient)
+endif()

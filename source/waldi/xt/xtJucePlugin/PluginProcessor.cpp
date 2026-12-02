@@ -20,13 +20,13 @@ class Controller;
 namespace xtJucePlugin
 {
 	AudioPluginAudioProcessor::AudioPluginAudioProcessor() :
-	    Processor(BusesProperties()
+	    MtsPartProcessor(BusesProperties()
 	                   .withInput("Input", juce::AudioChannelSet::stereo(), true)
 	                   .withOutput("Output", juce::AudioChannelSet::stereo(), true)
 #if JucePlugin_IsSynth
 	                   .withOutput("Out 2", juce::AudioChannelSet::stereo(), true)
 #endif
-		, legacyConfigOptions("DSP56300EmulatorXenia"), pluginLib::initProcessorProperties())
+		, {}, pluginLib::initProcessorProperties())
 	{
 		setPatchManager(new PatchManager(*this));
 	}
@@ -38,7 +38,7 @@ namespace xtJucePlugin
 
 	synthLib::Device* AudioPluginAudioProcessor::newDevice(const synthLib::DeviceCreateParams& _params)
 	{
-		return new xt::Device(_params);
+		return createTunedDevice<xt::Device>(_params);
 	}
 
 	void AudioPluginAudioProcessor::getRemoteDeviceParams(synthLib::DeviceCreateParams& _params) const

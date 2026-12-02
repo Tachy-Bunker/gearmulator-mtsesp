@@ -19,14 +19,14 @@ namespace mqJucePlugin
 	class Controller;
 
 	AudioPluginAudioProcessor::AudioPluginAudioProcessor() :
-	    Processor(BusesProperties()
+	    MtsPartProcessor(BusesProperties()
 	                   .withInput("Input", juce::AudioChannelSet::stereo(), true)
 	                   .withOutput("Output", juce::AudioChannelSet::stereo(), true)
 #if JucePlugin_IsSynth
 	                   .withOutput("Out 2", juce::AudioChannelSet::stereo(), true)
 	                   .withOutput("Out 3", juce::AudioChannelSet::stereo(), true)
 #endif
-		, legacyConfigOptions("DSP56300EmulatorVavra"), pluginLib::initProcessorProperties())
+		, {}, pluginLib::initProcessorProperties())
 	{
 		setPatchManager(new PatchManager(*this));
 	}
@@ -38,7 +38,7 @@ namespace mqJucePlugin
 
 	synthLib::Device* AudioPluginAudioProcessor::newDevice(const synthLib::DeviceCreateParams& _params)
 	{
-		return new mqLib::Device(_params);
+		return createTunedDevice<mqLib::Device>(_params);
 	}
 
 	void AudioPluginAudioProcessor::getRemoteDeviceParams(synthLib::DeviceCreateParams& _params) const

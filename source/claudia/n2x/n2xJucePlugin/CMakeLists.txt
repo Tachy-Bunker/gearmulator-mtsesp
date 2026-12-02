@@ -30,4 +30,6 @@ buildSkinHeader()
 
 juce_add_binary_data(n2xJucePlugin_BinaryData SOURCES ${ASSETS} ${ASSETS_SKINS})
 
-createJucePlugin(n2xJucePlugin "NodalRed2x" TRUE "Tn2x" n2xJucePlugin_BinaryData n2xLib n2xLib/n2xdevice.h n2x::Device)
+createJucePlugin(n2xJucePlugin "NodalRed2x_MTS-ESP" TRUE "XmNr" n2xJucePlugin_BinaryData n2xLib n2xLib/n2xdevice.h n2x::Device)
+
+target_link_libraries(n2xJucePlugin PRIVATE mtsEspClient)

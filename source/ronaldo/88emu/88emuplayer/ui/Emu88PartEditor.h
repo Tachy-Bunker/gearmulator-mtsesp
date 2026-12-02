@@ -61,6 +61,9 @@ namespace emu88Player
 		// The board changed: rebuild for its parts and tone lists
 		void deviceChanged();
 
+		static std::vector<synthLib::SMidiEvent> restoreGsSetup(emu88Lib::DeviceModel model,
+			const emu88Lib::gs::Setup& setup, std::shared_ptr<const emu88Lib::gs::ToneCatalog> catalog);
+
 	private:
 		static constexpr int g_mixerPage = -1;
 		// The lights of the parts that receive MIDI look every second timer tick, and a part stays lit for two looks

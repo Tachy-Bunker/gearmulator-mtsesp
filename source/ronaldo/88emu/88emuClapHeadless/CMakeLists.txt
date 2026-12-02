@@ -41,9 +41,20 @@ function(add88emuClap target identifier)
 endfunction()
 
 add88emuClap(88emuClapHeadless com.theusualsuspects.88emuclapheadless)
-add88emuClap(88emu_SC55mkII_MTS-ESP com.exomusica.88emu.sc55mkii.mtsesp)
-target_compile_definitions(88emu_SC55mkII_MTS-ESP PRIVATE EMU88_MTS_ESP=1)
-target_link_libraries(88emu_SC55mkII_MTS-ESP PRIVATE mtsEspClient)
+function(addTuned88emu name key device)
+	set(target "88emu_${name}_MTS-ESP")
+	set(identifier "com.exomusica.88emu.${key}.mtsesp")
+	add88emuClap(${target} ${identifier})
+	target_compile_definitions(${target} PRIVATE EMU88_MTS_ESP=1 EMU88_TUNED_DEVICE=${device}
+		EMU88_TUNED_NAME="${target}" EMU88_TUNED_ID="${identifier}")
+	target_link_libraries(${target} PRIVATE mtsEspClient)
+endfunction()
+
+addTuned88emu(SC55mkII sc55mkii EMU88_DEVICE_SC55MK2)
+addTuned88emu(SC155mkII sc155mkii EMU88_DEVICE_SC155MK2)
+addTuned88emu(SCC1A scc1a EMU88_DEVICE_SCC1A)
+addTuned88emu(MT32 mt321x EMU88_DEVICE_MT32_OLD)
+target_compile_definitions(88emu_MT32_MTS-ESP PRIVATE EMU88_MTS_LA=1)
 
 # Its own archive of the 88emuPlayer product, TheUsualSuspects-88emuPlayer-CLAPHeadless-<version>-<system>.zip,
 # so it is deployed and released wherever 88emuPlayer is. Hosts that bundle it (DOSBox Staging downloads it

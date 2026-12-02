@@ -1,5 +1,6 @@
 #include "88lib/boards/laBoard.h"
 #include "88lib/analog/cmVca.h"
+#include "baseLib/md5.h"
 
 #include <algorithm>
 #include <cmath>
@@ -218,6 +219,26 @@ namespace emu88Lib
 		if(owed <= perSlot)
 			return 0;
 		return static_cast<uint32_t>((owed + perSlot - 1) / perSlot - 1);
+	}
+
+	bool LaBoard::setKeyTuning(const uint32_t* ratios)
+	{
+		if (!ratios) { m_la32.setVoicePitchSource({}); return true; }
+		if (m_model != LaModel::Mt32Old || baseLib::MD5(m_control) != baseLib::MD5("5626206284b22c2734f3e9efefcd2675"))
+			return false;
+		m_la32.setVoicePitchSource([this, ratios](unsigned slot) -> const uint32_t*
+		{
+			const auto* ram = directRam();
+			// MT-32 1.07 assigns up to four LA partials to a key record.
+			const auto record = ram[0x2403 + 4 * slot];
+			if (record >= 32) return nullptr;
+			const auto key = ram[0x2180 + record];
+			const auto part = ram[0x2120 + record] >> 4;
+			if (part > 8 || key >= 128) return nullptr;
+			const auto channel = ram[0x0d4d + part]; // system area, MIDI channel assignment
+			return channel < 16 ? ratios + 128 * channel + key : nullptr;
+		});
+		return true;
 	}
 
 	void LaBoard::writeLa32(const uint32_t offset, const uint8_t value)

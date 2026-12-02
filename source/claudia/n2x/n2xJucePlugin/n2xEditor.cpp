@@ -1,4 +1,5 @@
 #include "n2xEditor.h"
+#include "jucePluginEditorLib/mtsPartProcessor.h"
 
 #include <juceRmlPlugin/skinConverter/skinConverterOptions.h>
 
@@ -38,6 +39,7 @@ namespace n2xJucePlugin
 	void Editor::create()
 	{
 		jucePluginEditorLib::Editor::create();
+		static_cast<jucePluginEditorLib::MtsPartProcessor&>(getProcessor()).bindMenus(*this);
 
 		if(auto* versionNumber = findChild("VersionNumber", false))
 		{

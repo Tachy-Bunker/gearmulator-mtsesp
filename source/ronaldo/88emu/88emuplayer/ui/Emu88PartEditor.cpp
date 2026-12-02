@@ -3938,10 +3938,10 @@ namespace emu88Player
 		m_processor.sendMidiEvents(events);
 	}
 
-	bool PartEditorWindow::channelMessages(const size_t _part, const size_t _param, const uint16_t _value,
-		std::vector<synthLib::SMidiEvent>& _events) const
+	static bool appendChannelMessages(const gs::Setup& setup, const size_t _part, const size_t _param, const uint16_t _value,
+		std::vector<synthLib::SMidiEvent>& _events)
 	{
-		const auto& part = m_setup.parts[_part];
+		const auto& part = setup.parts[_part];
 		const auto& param = gs::partParams()[_param];
 		if(part.rxChannel >= 16)
 			return false;
@@ -3975,6 +3975,12 @@ namespace emu88Player
 		cc(101, 127);
 		cc(100, 127);
 		return true;
+	}
+
+	bool PartEditorWindow::channelMessages(const size_t _part, const size_t _param, const uint16_t _value,
+		std::vector<synthLib::SMidiEvent>& _events) const
+	{
+		return appendChannelMessages(m_setup, _part, _param, _value, _events);
 	}
 
 	void PartEditorWindow::flushPending()
@@ -4049,11 +4055,11 @@ namespace emu88Player
 		refresh();
 	}
 
-	bool PartEditorWindow::programChange(const size_t _part, std::vector<synthLib::SMidiEvent>& _events) const
+	static bool appendProgramChange(emu88Lib::DeviceModel model, const gs::Setup& setup, const size_t _part, std::vector<synthLib::SMidiEvent>& _events)
 	{
-		if(_part >= m_setup.parts.size())
+		if(_part >= setup.parts.size())
 			return false;
-		const auto& p = m_setup.parts[_part];
+		const auto& p = setup.parts[_part];
 		if(p.rxChannel >= 16)
 			return false;
 		const auto port = static_cast<uint8_t>(_part / gs::g_partsPerGroup);
@@ -4064,17 +4070,22 @@ namespace emu88Player
 			event.port = port;
 		};
 		add(synthLib::M_CONTROLCHANGE, 0, p.bankMsb);
-		if(gs::hasToneMaps(m_model))
+		if(gs::hasToneMaps(model))
 			add(synthLib::M_CONTROLCHANGE, 32, p.toneMap);
 		add(synthLib::M_PROGRAMCHANGE, p.program, 0);
 		return true;
 	}
 
-	PartEditorWindow::MessageGroups PartEditorWindow::setupMessages(const size_t _first, const size_t _count,
-		const bool _withGlobals) const
+	bool PartEditorWindow::programChange(const size_t _part, std::vector<synthLib::SMidiEvent>& _events) const
 	{
-		const bool maps = gs::hasToneMaps(m_model);
-		MessageGroups groups;
+		return appendProgramChange(m_model, m_setup, _part, _events);
+	}
+
+	static std::vector<std::vector<synthLib::SMidiEvent>> makeSetupMessages(emu88Lib::DeviceModel model, const gs::Setup& setup, const size_t _first, const size_t _count,
+		const bool _withGlobals)
+	{
+		const bool maps = gs::hasToneMaps(model);
+		std::vector<std::vector<synthLib::SMidiEvent>> groups;
 		const auto add = [&](const uint8_t _port, const gs::Message& _message)
 		{
 			auto& event = groups.emplace_back().emplace_back(synthLib::MidiEventSource::Host);
@@ -4093,23 +4104,23 @@ namespace emu88Player
 			const auto& globals = gs::globalParams();
 			for(size_t i = 0; i < globals.size(); ++i)
 			{
-				if(gs::hasAddress(globals[i], m_model))
-					add(0, gs::dt1(globals[i].address, globalData(globals[i], m_setup.globals[i])));
+				if(gs::hasAddress(globals[i], model))
+					add(0, gs::dt1(globals[i].address, globalData(globals[i], setup.globals[i])));
 			}
 		}
 
-		for(size_t i = _first; i < _first + _count && i < m_setup.parts.size(); ++i)
+		for(size_t i = _first; i < _first + _count && i < setup.parts.size(); ++i)
 		{
-			const auto& p = m_setup.parts[i];
+			const auto& p = setup.parts[i];
 			const auto port = static_cast<uint8_t>(i / gs::g_partsPerGroup);
 			const auto part = static_cast<uint8_t>(i % gs::g_partsPerGroup);
 			// The part's kind, switches and map before its tone, which they decide the meaning of
 			add(port, gs::dt1(gs::partAddress(part, gs::PartParam::RxChannel), p.rxChannel));
 			add(port, gs::dt1(gs::partAddress(part, gs::PartParam::RxNoteMessage), p.rxNoteMessage));
 			add(port, gs::dt1(gs::partAddress(part, gs::PartParam::UseForRhythm), p.useForRhythm));
-			if(gs::hasRxBankSelect(m_model))
+			if(gs::hasRxBankSelect(model))
 				add(port, gs::dt1(gs::partAddress(part, gs::PartParam::RxBankSelect), p.rxBankSelect));
-			if(gs::hasKeepTone(m_model))
+			if(gs::hasKeepTone(model))
 				add(port, gs::dt1(gs::partAddress(part, gs::PartParam::KeepTone), p.keepTone));
 			if(maps)
 			{
@@ -4125,33 +4136,55 @@ namespace emu88Player
 			for(size_t v = 0; v < params.size(); ++v)
 			{
 				const auto& param = params[v];
-				if(param.field != gs::PartField::None || !gs::isAvailable(param, m_model))
+				if(param.field != gs::PartField::None || !gs::isAvailable(param, model))
 					continue;
-				if(gs::hasAddress(param, m_model))
+				if(gs::hasAddress(param, model))
 				{
 					add(port, gs::dt1(gs::partParamAddress(part, param), partData(param, p, p.value(v))));
 					continue;
 				}
 				std::vector<synthLib::SMidiEvent> events;
-				channelMessages(i, v, p.value(v), events);
+				appendChannelMessages(setup, i, v, p.value(v), events);
 				addChannel(std::move(events));
 			}
 
 			// The SC-8850 applies the map with a program change only, which reaches every part on the channel; the
 			// parts that have their channel to themselves get one
-			if(isSc8850(m_model))
+			if(isSc8850(model))
 			{
 				const auto first = static_cast<size_t>(port) * gs::g_partsPerGroup;
-				const auto sharers = std::count_if(m_setup.parts.begin() + static_cast<ptrdiff_t>(first),
-					m_setup.parts.begin() + static_cast<ptrdiff_t>(first + gs::g_partsPerGroup),
+				const auto sharers = std::count_if(setup.parts.begin() + static_cast<ptrdiff_t>(first),
+					setup.parts.begin() + static_cast<ptrdiff_t>(first + gs::g_partsPerGroup),
 					[&](const gs::Part& _other) { return _other.rxChannel == p.rxChannel; });
 				std::vector<synthLib::SMidiEvent> events;
 				if(sharers == 1)
-					programChange(i, events);
+					appendProgramChange(model, setup, i, events);
 				addChannel(std::move(events));
 			}
 		}
 		return groups;
+	}
+
+	PartEditorWindow::MessageGroups PartEditorWindow::setupMessages(const size_t _first, const size_t _count,
+		const bool _withGlobals) const
+	{
+		return makeSetupMessages(m_model, m_setup, _first, _count, _withGlobals);
+	}
+
+	std::vector<synthLib::SMidiEvent> PartEditorWindow::restoreGsSetup(emu88Lib::DeviceModel model,
+		const gs::Setup& setup, std::shared_ptr<const gs::ToneCatalog> catalog)
+	{
+		gs::PartStateTracker baseline;
+		baseline.setModel(model, std::move(catalog));
+		std::vector<synthLib::SMidiEvent> result;
+		for (auto& group : makeSetupMessages(model, setup, 0, setup.parts.size(), true))
+		{
+			const auto revision = baseline.revision();
+			for (const auto& event : group) baseline.process(event);
+			if (baseline.revision() != revision)
+				result.insert(result.end(), group.begin(), group.end());
+		}
+		return result;
 	}
 
 	void PartEditorWindow::sendParts(const size_t _first, const size_t _count, const bool _withGlobals)

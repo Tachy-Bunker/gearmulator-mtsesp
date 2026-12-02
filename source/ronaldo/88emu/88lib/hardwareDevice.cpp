@@ -345,6 +345,7 @@ namespace emu88Lib
 
 	bool HardwareDevice::setKeyTuning(const uint32_t* ratios)
 	{
+		if (m_la) return m_la->setKeyTuning(ratios);
 		return m_sc55 && m_sc55->setKeyTuning(ratios);
 	}
 

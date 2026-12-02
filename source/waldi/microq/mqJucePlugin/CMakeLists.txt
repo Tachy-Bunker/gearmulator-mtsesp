@@ -34,4 +34,9 @@ buildSkinHeader()
 
 juce_add_binary_data(mqJucePlugin_BinaryData SOURCES ${ASSETS} ${ASSETS_SKINS})
 
-createJucePluginWithFX(mqJucePlugin "Vavra" "Tmqs" "Tmqf" mqJucePlugin_BinaryData mqLib)
+createJucePluginWithFX(mqJucePlugin "Vavra_MTS-ESP" "XmVv" "XfVv" mqJucePlugin_BinaryData mqLib)
+
+target_link_libraries(mqJucePlugin PRIVATE mtsEspClient)
+if(TARGET mqJucePlugin_FX)
+	target_link_libraries(mqJucePlugin_FX PRIVATE mtsEspClient)
+endif()

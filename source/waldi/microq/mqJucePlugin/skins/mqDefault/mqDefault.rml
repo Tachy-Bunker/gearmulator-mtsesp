@@ -6,7 +6,7 @@
 		<link type="text/rcss" href="tus_juceskin.rcss"/>
 		<link type="text/rcss" href="mqDefault.rcss"/>
 	</head>
-	<body id="Root" rootScale="0.500000" style="left: 0dp; top: 0dp; width: 3400dp; height: 2000dp;">
+	<body id="Root" rootScale="0.500000" style="left: 0dp; top: 0dp; width: 3400dp; height: 2052dp;">
 		<img id="bakedBG" class="jucePos" src="mqDefaultBG.png" style="left: 0dp; top: 0dp; width: 3400dp; height: 2000dp;"/>
 		<button id="btPageOsc" class="jucePos juceButton toggleWithLED" isToggle="1" tabbutton="0" tabgroup="Root" style="left: 224.672dp; top: 45.5977dp; width: 128dp; height: 128dp;"/>
 		<button id="btPageFilter" class="jucePos juceButton toggleWithLED" isToggle="1" tabbutton="3" tabgroup="Root" style="left: 470.971dp; top: 45.5977dp; width: 128dp; height: 128dp;"/>
@@ -1124,5 +1124,11 @@
 		<button id="partSelectLED" class="jucePos juceButton led" isToggle="1" style="left: 327.29dp; top: 1779.22dp; width: 32dp; height: 32dp;"/>
 		<button id="partSelectButton" class="jucePos juceButton btn" isToggle="1" style="left: 164.961dp; top: 1852.41dp; width: 128dp; height: 64dp;"/>
 		<button id="partSelectLED" class="jucePos juceButton led" isToggle="1" style="left: 327.29dp; top: 1868.41dp; width: 32dp; height: 32dp;"/>
+		<div class="jucePos" style="left: 0dp; top: 2000dp; width: 3400dp; height: 52dp; background-color: #222426;">
+			<div id="MTSESP" class="jucePos juceTextButton" style="left: 14dp; top: 3dp; width: 145dp; height: 46dp; line-height: 46dp; font-size: 24dp; text-align: center; color: #eee;">MTS-ESP</div>
+			<div class="jucePos" style="left: 160dp; top: 12dp; width: 2dp; height: 28dp; background-color: #73777a;"/>
+			<div id="Performance" class="jucePos juceTextButton" style="left: 164dp; top: 3dp; width: 170dp; height: 46dp; line-height: 46dp; font-size: 24dp; text-align: center; color: #eee;">Performance</div>
+			<div id="DonateInfo" class="jucePos juceTextButton juceHyperlinkButton" url="https://exomusica.com/resource/1" style="right: 20dp; top: 3dp; width: 775dp; height: 46dp; line-height: 46dp; font-size: 21dp; text-align: right; color: #ddd;">MTS-ESP PORT BY TACHY BUNKER - DONATE AT EXOMUSICA.COM</div>
+		</div>
 	</body>
 </rml>

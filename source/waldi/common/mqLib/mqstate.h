@@ -93,6 +93,7 @@ namespace mqLib
 		static bool setCategory(SysEx& _sysex, const std::string& _name);
 
 		static void createSequencerMultiData(std::vector<uint8_t>& _data);
+		bool prepareMtsParts();
 
 		template<size_t Size> static bool append(SysEx& _dst, const std::array<uint8_t, Size>& _src)
 		{

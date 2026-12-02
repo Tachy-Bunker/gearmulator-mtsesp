@@ -1,4 +1,5 @@
 #include "jeEditor.h"
+#include "jucePluginEditorLib/mtsPartProcessor.h"
 
 #include "jeAssign.h"
 #include "jeController.h"
@@ -46,6 +47,7 @@ namespace jeJucePlugin
 	void Editor::create()
 	{
 		jucePluginEditorLib::Editor::create();
+		static_cast<jucePluginEditorLib::MtsPartProcessor&>(getProcessor()).bindMenus(*this);
 
 		m_firmwareSelector.reset(new jucePluginEditorLib::FirmwareSelector(*this, findChild<juceRmlUi::ElemComboBox>("romselector")));
 

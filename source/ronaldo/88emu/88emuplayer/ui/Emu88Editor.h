@@ -65,6 +65,12 @@ namespace emu88Player
 		void showPartEditor(bool _show);
 
 	private:
+#ifdef EMU88_TUNED_PLAYER
+		void showTuningMenu();
+		juce::TextButton m_tuningButton{"MTS-ESP"}, m_performanceButton{"Performance"};
+		juce::HyperlinkButton m_credit{"MTS-ESP PORT BY TACHY BUNKER - DONATE AT EXOMUSICA.COM",
+			juce::URL("https://exomusica.com/resource/1")};
+#endif
 		friend class SettingsWindow;
 		friend class AboutWindow;
 		friend class KeyboardWindow;

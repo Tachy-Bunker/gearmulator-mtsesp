@@ -107,13 +107,22 @@ namespace emu88Lib
 			m_gp.setVoicePitchSource({});
 			return true;
 		}
-		// These allocation records belong to the SC-55mkII 1.01 control program.
-		if(m_roms.model != DeviceModel::Sc55Mk2 || baseLib::MD5(m_roms.programRom) != baseLib::MD5("63b24c7193ce34afefce9cec32ac39f0"))
+		const auto program = baseLib::MD5(m_roms.programRom);
+		const bool mk2 = (m_roms.model == DeviceModel::Sc55Mk2 || m_roms.model == DeviceModel::Sc155Mk2)
+			&& program == baseLib::MD5("63b24c7193ce34afefce9cec32ac39f0");
+		const bool scc1a = m_roms.model == DeviceModel::Scc1a
+			&& program == baseLib::MD5("cfbd838e3fe6bcfb92f2587fafee048e");
+		if (!mk2 && !scc1a)
 			return false;
-		m_gp.setVoicePitchSource([this, ratios](uint32_t slot) -> GP::VoiceSource
+		m_gp.setVoicePitchSource([this, ratios, scc1a](uint32_t slot) -> GP::VoiceSource
 		{
-			const auto part = m_sram[0x4e78 + slot];
-			const auto key = m_sram[0x5118 + slot];  // incoming key, before drum mapping / key shift
+			// The SCC-1A's 24 partials refer to separate key allocation records.
+			// Latch the original key at attack, before the firmware reuses that record.
+			if (scc1a && slot >= 24) return {};
+			const auto part = m_sram[(scc1a ? 0x2318 : 0x4e78) + slot];
+			const auto record = scc1a ? m_sram[0x2330 + slot] : slot;
+			if (scc1a && record >= 24) return {};
+			const auto key = m_sram[(scc1a ? 0x22e8 : 0x5118) + record];
 			if(part >= 16 || key >= 128)
 				return {};
 			const auto channel = m_sram[0x4c + 0x70 * part];  // GS Rx Channel, 16 = Off

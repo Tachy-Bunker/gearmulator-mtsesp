@@ -82,6 +82,7 @@ namespace la32Lib
 	{
 		VoiceRegisters regs;
 		VoiceState state;
+		const uint32_t* tuningRatio = nullptr;
 	};
 
 	// The three modulation offsets a group of eight slots shares, in the order of the r5 words.
@@ -128,6 +129,8 @@ namespace la32Lib
 	public:
 		using Outputs = std::array<int32_t, 8>;
 		using IrqCallback = std::function<void(bool)>;
+		using VoicePitchSource = std::function<const uint32_t*(unsigned)>;
+		void setVoicePitchSource(VoicePitchSource source);
 
 		LA32();
 
@@ -198,6 +201,7 @@ namespace la32Lib
 
 		std::vector<uint8_t> m_pcmRom;
 		IrqCallback m_irqCallback;
+		VoicePitchSource m_voicePitchSource;
 		uint32_t m_romAddressXor = 0;
 		uint32_t m_romWindowBase = 0;
 		uint32_t m_romWindowSize = 0;		// 0: the ROM mirrors over the whole address space

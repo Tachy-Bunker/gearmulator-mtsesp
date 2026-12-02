@@ -797,6 +797,37 @@ namespace mqLib
 		m_mq.sendMidiEvent(e);
 	}
 
+	bool State::prepareMtsParts()
+	{
+		const bool multi = getGlobalParameter(GlobalParameter::SingleMultiMode) != 0;
+		auto patch = multi ? m_currentMultiSingles[0] : m_currentInstrumentSingles[0];
+		if (!isValid(patch))
+		{
+			requestSingle(multi ? MidiBufferNum::SingleEditBufferMultiMode : MidiBufferNum::SingleEditBufferSingleMode,
+				MidiSoundLocation::EditBufferCurrentSingle);
+			return false;
+		}
+		std::vector<uint8_t> data;
+		createSequencerMultiData(data);
+		SysEx setup{0xf0, wLib::IdWaldorf, IdMicroQ, wLib::IdDeviceOmni, static_cast<uint8_t>(SysexCommand::MultiDump),
+			static_cast<uint8_t>(MidiBufferNum::MultiEditBuffer), 0};
+		setup.insert(setup.end(), data.begin(), data.end());
+		setup.insert(setup.end(), {0, 0xf7});
+		updateChecksum(setup);
+		const auto mode = static_cast<uint8_t>(GlobalParameter::SingleMultiMode);
+		sendSysex({0xf0, wLib::IdWaldorf, IdMicroQ, wLib::IdDeviceOmni, static_cast<uint8_t>(SysexCommand::GlobalParameterChange), 0, mode, 1, 0xf7});
+		sendSysex(setup);
+		patch[wLib::IdxBuffer] = static_cast<uint8_t>(MidiBufferNum::SingleEditBufferMultiMode);
+		for (auto index : {4, 20, 36}) patch[IdxSingleParamFirst + index] = 66; // all oscillator benders +/-2 semitones
+		for (uint8_t p = 0; p < 16; ++p)
+		{
+			patch[wLib::IdxLocation] = p;
+			updateChecksum(patch);
+			sendSysex(SysEx(patch.begin(), patch.end()));
+		}
+		return true;
+	}
+
 	void State::createSequencerMultiData(std::vector<uint8_t>& _data)
 	{
 		static_assert(

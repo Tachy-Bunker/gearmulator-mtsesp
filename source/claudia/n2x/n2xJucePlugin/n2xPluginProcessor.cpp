@@ -19,10 +19,10 @@ namespace n2xJucePlugin
 	class Controller;
 
 	AudioPluginAudioProcessor::AudioPluginAudioProcessor() :
-	    Processor(BusesProperties()
+	    MtsPartProcessor(BusesProperties()
 	                   .withOutput("Out AB", juce::AudioChannelSet::stereo(), true)
 	                   .withOutput("Out CD", juce::AudioChannelSet::stereo(), true)
-		, legacyConfigOptions("DSP56300EmulatorNodalRed"), pluginLib::initProcessorProperties())
+		, {}, pluginLib::initProcessorProperties())
 	{
 		setPatchManager(new PatchManager(*this));
 	}
@@ -34,7 +34,7 @@ namespace n2xJucePlugin
 
 	synthLib::Device* AudioPluginAudioProcessor::newDevice(const synthLib::DeviceCreateParams& _params)
 	{
-		return new n2x::Device(_params);
+		return createTunedDevice<n2x::Device>(_params, n2x::Device::tuningPitchBend);
 	}
 
 	void AudioPluginAudioProcessor::getRemoteDeviceParams(synthLib::DeviceCreateParams& _params) const

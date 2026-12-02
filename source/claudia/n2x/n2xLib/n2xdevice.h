@@ -22,6 +22,13 @@ namespace n2x
 		bool setState(const std::vector<uint8_t>& _state, synthLib::StateType _type) override;
 		uint32_t getChannelCountIn() override;
 		uint32_t getChannelCountOut() override;
+		static constexpr uint8_t TuningParts = 4;
+		static constexpr double TuningBendRange = 3;
+		static int tuningPitchBend(int wheel, double semitones);
+		bool prepareMtsParts();
+		void restoreMtsParts();
+		void sendMtsMidi(synthLib::SMidiEvent event);
+		static bool mtsPatchChanged(const synthLib::SMidiEvent& event);
 
 	protected:
 		void readMidiOut(std::vector<synthLib::SMidiEvent>& _midiOut) override;

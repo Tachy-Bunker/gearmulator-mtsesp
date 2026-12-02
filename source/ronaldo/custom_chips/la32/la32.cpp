@@ -141,6 +141,12 @@ LA32::LA32()
 	reset();
 }
 
+void LA32::setVoicePitchSource(VoicePitchSource source)
+{
+	m_voicePitchSource = std::move(source);
+	for (auto& voice : m_voices) voice.tuningRatio = nullptr;
+}
+
 void LA32::reset()
 {
 	m_voices = {};
@@ -262,7 +268,10 @@ void LA32::commitWord(const uint32_t _offset, const uint16_t _word)
 	const uint32_t slot = (_offset >> 1) & 31;
 	if (reg < 5)
 	{
-		unpackVoiceRegister(m_voices[slot].regs, reg, _word);
+		auto& voice = m_voices[slot];
+		if (reg == 3 && m_voicePitchSource && (voice.regs.octave == 15 || !voice.tuningRatio) && (_word >> 12) != 15)
+			voice.tuningRatio = m_voicePitchSource(slot);
+		unpackVoiceRegister(voice.regs, reg, _word);
 		m_rampStep[slot] = {rampStepSize(m_voices[slot].regs.ramp[0]), rampStepSize(m_voices[slot].regs.ramp[1])};
 	}
 	else if (reg == 5)
@@ -435,6 +444,15 @@ static uint32_t mul14x8u(const uint32_t _a, const uint32_t _b)
 static uint32_t exp2Fixed(const uint32_t _v)
 {
 	return (static_cast<uint32_t>(g_expMantissa[_v & 4095]) << ((_v >> 12) & 15)) >> 9;
+}
+
+static uint32_t phaseStep(const Voice& voice)
+{
+	const auto& regs = voice.regs;
+	const auto base = exp2Fixed((static_cast<uint32_t>(regs.octave) << 12) | regs.fraction);
+	if (!voice.tuningRatio || *voice.tuningRatio == 65536) return base;
+	return static_cast<uint32_t>(std::min<uint64_t>(0xffffffffu,
+		(static_cast<uint64_t>(base) * *voice.tuningRatio + 32768) >> 16));
 }
 
 // The active flags live in an eight-bit history that normally shifts once per slot, taking the
@@ -1106,7 +1124,7 @@ uint32_t LA32::quietSlotsAhead(const uint32_t _max) const
 		const bool loop2 = pcm.interpolate ? pcm.wave[0].loop : pcm.wave[1].loop;
 		if (pcm.wave[0].loop && loop2)
 			continue;
-		const uint32_t phase = voice.state.phase + exp2Fixed((static_cast<uint32_t>(regs.octave) << 12) | regs.fraction);
+		const uint32_t phase = voice.state.phase + phaseStep(voice);
 		uint32_t ph = (phase >> 8) & 0x3ffff;
 		bool ended = voice.state.pcmEnded[0];
 		if (advanceWindow(ph, pageMask(pcm.wave[0].sizeLog2), pcm.wave[0].loop, ended))
@@ -1208,7 +1226,7 @@ void LA32::updateSlot()
 
 	// wave gen
 
-	uint32_t p = exp2Fixed((static_cast<uint32_t>(regs.octave) << 12) | regs.fraction);
+	uint32_t p = phaseStep(voice);
 	uint32_t phase = state.phase;
 
 	phase += p;

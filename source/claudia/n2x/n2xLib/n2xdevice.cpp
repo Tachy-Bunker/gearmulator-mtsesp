@@ -2,6 +2,8 @@
 
 #include "n2xhardware.h"
 #include "n2xtypes.h"
+#include <algorithm>
+#include <cmath>
 
 namespace n2x
 {
@@ -10,6 +12,66 @@ namespace n2x
 		, m_hardware(_params.romData, _params.romName)
 		, m_state(&m_hardware, &getMidiTranslator())
 	{
+	}
+
+	void Device::sendMtsMidi(synthLib::SMidiEvent event)
+	{
+		stampOffset(event);
+		m_hardware.sendMidi(event);
+	}
+
+	int Device::tuningPitchBend(int wheel, double semitones)
+	{
+		// The Nord applies the pitch stick's nonlinear response to incoming MIDI too.
+		// Semitones measured at 512-unit bend intervals with performance Bend Range 2.
+		static constexpr std::array<double, 33> pitch{
+			-3.00,-2.59,-2.22,-1.89,-1.60,-1.34,-1.11,-.915,-.75,-.602,-.475,-.365,-.28,-.192,-.124,-.062,
+			0,.064,.126,.195,.282,.376,.485,.608,.756,.936,1.138,1.371,1.636,1.939,2.282,2.672,3.00
+		};
+		if (!semitones) return wheel;
+		const auto segment = wheel / 512;
+		const auto position = (wheel % 512) / 512.;
+		const auto target = pitch[segment] + position * (pitch[segment + 1] - pitch[segment]) + semitones;
+		const auto upper = std::upper_bound(pitch.begin(), pitch.end(), target);
+		if (upper == pitch.begin()) return 0;
+		if (upper == pitch.end()) return 16383;
+		const auto lower = upper - 1;
+		return std::min(16383, static_cast<int>(std::round(512 * ((lower - pitch.begin()) + (target - *lower) / (*upper - *lower)))));
+	}
+
+	bool Device::prepareMtsParts()
+	{
+		auto multi = m_state.updateAndGetMulti();
+		const auto& single = m_state.getSingle(0);
+		for (uint8_t p = 0; p < TuningParts; ++p)
+		{
+			State::copySingleToMulti(multi, single, p);
+			State::setPartMidiChannel(multi, p, p);
+		}
+		State::setMultiParam(multi, MultiParam::BendRange, 0, 2);
+		synthLib::SMidiEvent e(synthLib::MidiEventSource::Internal);
+		e.sysex.assign(multi.begin(), multi.begin() + g_multiDumpSize);
+		e.sysex.back() = 0xf7;
+		m_hardware.sendMidi(e);
+		return true;
+	}
+
+	void Device::restoreMtsParts()
+	{
+		auto multi = m_state.updateAndGetMulti();
+		for (uint8_t p = 0; p < TuningParts; ++p)
+			State::setPartMidiChannel(multi, p, p); // normal editor MIDI translation
+		synthLib::SMidiEvent e(synthLib::MidiEventSource::Internal);
+		e.sysex.assign(multi.begin(), multi.begin() + g_multiDumpSize);
+		e.sysex.back() = 0xf7;
+		m_hardware.sendMidi(e);
+	}
+
+	bool Device::mtsPatchChanged(const synthLib::SMidiEvent& e)
+	{
+		return State::isSingleDump(e.sysex) || State::isMultiDump(e.sysex) ||
+			(e.sysex.size() > 5 && e.sysex[1] == IdClavia && e.sysex[4] == EmuSetPartCC) ||
+			(e.sysex.empty() && e.source == synthLib::MidiEventSource::Editor && (e.a & 0xf0) == 0xb0);
 	}
 
 	float Device::getSamplerate() const

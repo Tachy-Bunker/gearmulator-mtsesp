@@ -6,7 +6,7 @@
 		<link type="text/rcss" href="tus_juceskin.rcss"/>
 		<link type="text/rcss" href="n2xTrancy.rcss"/>
 	</head>
-	<body id="Root" rootScale="0.500000" style="left: 0dp; top: 0dp; width: 2275dp; height: 1197dp;">
+	<body id="Root" rootScale="0.500000" style="left: 0dp; top: 0dp; width: 2275dp; height: 1249dp;">
 		<img id="bg" class="jucePos" src="background.png" style="left: 0dp; top: 0dp; width: 2275dp; height: 1197dp;"/>
 		<button id="button_1_main" class="jucePos juceButton button_main" isToggle="1" tabbutton="0" tabgroup="pages" style="left: 1658dp; top: 897dp; width: 184dp; height: 67.5dp;"/>
 		<button id="button_2_browser" class="jucePos juceButton button_browser" isToggle="1" tabbutton="1" tabgroup="pages" style="left: 1839dp; top: 897dp; width: 184dp; height: 67.5dp;"/>
@@ -500,11 +500,16 @@
 				<combotext class="jucePos" style="left: 1dp; top: 1dp; width: 360dp; height: 33dp; pointer-events: none;">MIDI</combotext>
 			</combo>
 		</div>
-		<div id="DonateInfo" class="jucePos juceTextButton juceHyperlinkButton txt4" url="https://paypal.me/dsp56300" style="left: 1630dp; top: 1150dp; width: 160dp; height: 40dp; line-height: 40dp;">Donate</div>
 		<div id="VersionNumber" class="jucePos juceLabel txt5" style="left: 725dp; top: 1155dp; width: 200dp; height: 32dp; line-height: 32dp;">1.3.2.13</div>
 		<combo id="RomSelector" class="jucePos txt5" style="left: 995dp; top: 1154dp; width: 400dp; height: 32dp; line-height: 32dp;">
 			<combotext class="jucePos" style="left: 1dp; top: 1dp; width: 340dp; height: 30dp; pointer-events: none;">rom.bin</combotext>
 		</combo>
 		<div id="FocusedParameterTooltip" class="jucePos juceLabel txt6" offsetY="25" style="left: 1385dp; top: 1225dp; width: 80dp; height: 45dp; background-color: #220303;line-height: 45dp;"/>
+		<div class="jucePos" style="left: 0dp; top: 1197dp; width: 2275dp; height: 52dp; background-color: #222426;">
+			<div id="MTSESP" class="jucePos juceTextButton" style="left: 14dp; top: 3dp; width: 145dp; height: 46dp; line-height: 46dp; font-size: 24dp; text-align: center; color: #eee;">MTS-ESP</div>
+			<div class="jucePos" style="left: 160dp; top: 12dp; width: 2dp; height: 28dp; background-color: #73777a;"/>
+			<div id="Performance" class="jucePos juceTextButton" style="left: 164dp; top: 3dp; width: 170dp; height: 46dp; line-height: 46dp; font-size: 24dp; text-align: center; color: #eee;">Performance</div>
+			<div id="DonateInfo" class="jucePos juceTextButton juceHyperlinkButton" url="https://exomusica.com/resource/1" style="right: 20dp; top: 3dp; width: 775dp; height: 46dp; line-height: 46dp; font-size: 21dp; text-align: right; color: #ddd;">MTS-ESP PORT BY TACHY BUNKER - DONATE AT EXOMUSICA.COM</div>
+		</div>
 	</body>
 </rml>

@@ -61,6 +61,66 @@ set(HARDWARE_ASSETS
 	${HARDWARE_SKIN_DIR}/value_knob.png
 )
 juce_add_binary_data(88emuplayer_BinaryData SOURCES ${HARDWARE_ASSETS})
+set(playerSources
+	Emu88Processor.cpp Emu88Processor.h
+	app/Emu88LaunchOptions.cpp app/Emu88LaunchOptions.h
+	app/Emu88Playlist.cpp app/Emu88Playlist.h
+	ui/Emu88Editor.cpp ui/Emu88Editor.h
+	ui/Emu88EditorPlaylist.cpp
+	ui/Emu88EditorSettings.cpp
+	ui/Emu88EditorAudioMidi.cpp
+	ui/Emu88EditorPanel.cpp
+	ui/Emu88EditorSkin.cpp
+	ui/Emu88EditorWindows.cpp
+	ui/Emu88PartEditor.cpp ui/Emu88PartEditor.h
+	ui/Emu88EditorPlaylist.h
+	ui/Emu88EditorLcd.h
+	ui/Emu88EditorWindows.h
+	ui/Emu88EditorBindings.h
+	ui/panel.cpp ui/panel.hpp
+)
+set(playerLibraries
+	88emuplayer_BinaryData
+	88lib
+	hardwareLib
+	jucePlayerLib
+	juceMidiPorts
+	juceRmlUi
+	juceUiLib
+	jucePluginData
+	juce_plugin_modules
+)
+
+if(USE_VST3 OR USE_CLAP)
+	set(tunedFormats)
+	if(USE_VST3)
+		list(APPEND tunedFormats VST3)
+	endif()
+	juce_add_plugin(emu88TunedPlayer
+		COMPANY_NAME "Exomusica" COMPANY_WEBSITE "https://exomusica.com/resource/1"
+		IS_SYNTH TRUE NEEDS_MIDI_INPUT TRUE NEEDS_MIDI_OUTPUT TRUE
+		EDITOR_WANTS_KEYBOARD_FOCUS TRUE COPY_PLUGIN_AFTER_BUILD FALSE
+		PLUGIN_MANUFACTURER_CODE Exmu PLUGIN_CODE Xm88 FORMATS ${tunedFormats}
+		PRODUCT_NAME "88emu_MTS-ESP" PRODUCTS_FOLDER "${TUS_BIN_DIR}/plugins/$<CONFIG>"
+		BUNDLE_ID "com.exomusica.88emu.mtsesp")
+	target_sources(emu88TunedPlayer PRIVATE ${playerSources})
+	removeJuceDependencies(emu88TunedPlayer)
+	target_link_libraries(emu88TunedPlayer PRIVATE ${playerLibraries} mtsEspClient)
+	target_compile_definitions(emu88TunedPlayer PUBLIC JUCE_GLOBAL_MODULE_SETTINGS_INCLUDED=1 EMU88_TUNED_PLAYER=1)
+	if(USE_CLAP)
+		clap_juce_extensions_plugin(TARGET emu88TunedPlayer CLAP_ID "com.exomusica.88emu.mtsesp"
+			CLAP_FEATURES instrument synthesizer CLAP_SUPPORT_URL "https://exomusica.com/resource/1")
+	endif()
+	foreach(format IN ITEMS CLAP VST3)
+		if(TARGET PluginFormat_${format} AND TARGET emu88TunedPlayer_${format})
+			add_dependencies(PluginFormat_${format} emu88TunedPlayer_${format})
+		endif()
+	endforeach()
+endif()
+
+if(NOT USE_Standalone)
+	return()
+endif()
 juce_add_plugin(88emuplayer
 	# The 512px application icon supplies both ICNS and Windows ICO sizes.
 	ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/assets/icon.png"
@@ -79,36 +139,9 @@ juce_add_plugin(88emuplayer
 	PRODUCTS_FOLDER "${TUS_BIN_DIR}/plugins/$<CONFIG>"
 	BUNDLE_ID "com.theusualsuspects.SC88Hardware"
 )
-target_sources(88emuplayer PRIVATE
-	Emu88Processor.cpp Emu88Processor.h
-	app/Emu88LaunchOptions.cpp app/Emu88LaunchOptions.h
-	app/Emu88Playlist.cpp app/Emu88Playlist.h
-	ui/Emu88Editor.cpp ui/Emu88Editor.h
-	ui/Emu88EditorPlaylist.cpp
-	ui/Emu88EditorSettings.cpp
-	ui/Emu88EditorAudioMidi.cpp
-	ui/Emu88EditorPanel.cpp
-	ui/Emu88EditorSkin.cpp
-	ui/Emu88EditorWindows.cpp
-	ui/Emu88PartEditor.cpp ui/Emu88PartEditor.h
-	ui/Emu88EditorPlaylist.h
-	ui/Emu88EditorLcd.h
-	ui/Emu88EditorWindows.h
-	ui/Emu88EditorBindings.h
-	ui/panel.cpp ui/panel.hpp
-)
+target_sources(88emuplayer PRIVATE ${playerSources})
 removeJuceDependencies(88emuplayer)
-target_link_libraries(88emuplayer PRIVATE
-	88emuplayer_BinaryData
-	88lib
-	hardwareLib
-	jucePlayerLib
-	juceMidiPorts
-	juceRmlUi
-	juceUiLib
-	jucePluginData
-	juce_plugin_modules
-)
+target_link_libraries(88emuplayer PRIVATE ${playerLibraries})
 target_compile_definitions(88emuplayer PUBLIC JUCE_GLOBAL_MODULE_SETTINGS_INCLUDED=1)
 set_property(TARGET 88emuplayer PROPERTY FOLDER "Ronaldo/88emu")
 set_property(TARGET 88emuplayer_BinaryData PROPERTY FOLDER "Ronaldo/88emu")
