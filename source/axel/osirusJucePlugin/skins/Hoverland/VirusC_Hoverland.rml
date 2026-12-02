@@ -510,7 +510,10 @@
 				<template src="patchmanager"/>
 			</div>
 		</img>
-		<div id="DonateInfo" class="jucePos juceTextButton juceHyperlinkButton txt11" url="https://exomusica.com/resource/1" style="font-size: 15dp; left: 74dp; top: 1543dp; width: 604.98dp; height: 45dp; line-height: 45dp;">MTS-ESP PORT BY TACHY BUNKER - DONATE AT EXOMUSICA.COM</div>
-		<div id="VersionInfo" class="jucePos juceLabel txt12" style="left: 1416dp; top: 1543dp; width: 1280dp; height: 45dp; line-height: 45dp;">DSP56300 Emulator Version 0.8.15 - March 12 2042 12:34:56</div>
+		<div id="MtsTuning" class="jucePos juceTextButton txt8 performanceControl" style="font-size: 27dp; left: 1515dp; top: 1546dp; width: 162dp; height: 36dp; line-height: 36dp;">MTS-ESP</div>
+		<div class="jucePos" style="left: 1685dp; top: 1552dp; width: 2dp; height: 24dp; background-color: #b6b6b6;"/>
+		<div id="Performance" class="jucePos juceTextButton txt8 performanceControl" style="font-size: 22dp; left: 1695dp; top: 1546dp; width: 162dp; height: 36dp; line-height: 36dp;">Performance</div>
+		<div id="DonateInfo" class="jucePos juceTextButton juceHyperlinkButton txt11" url="https://exomusica.com/resource/1" style="font-size: 45dp; left: 4dp; top: 1539dp; width: 1490dp; height: 50dp; line-height: 50dp;">MTS-ESP PORT BY TACHY BUNKER - DONATE AT EXOMUSICA.COM</div>
+		<div id="VersionInfo" class="jucePos juceLabel txt12" style="left: 1980dp; top: 1543dp; width: 718dp; height: 45dp; line-height: 45dp;">DSP56300 Emulator Version 0.8.15 - March 12 2042 12:34:56</div>
 	</body>
 </rml>

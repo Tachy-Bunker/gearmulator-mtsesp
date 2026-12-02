@@ -2,6 +2,48 @@
 
 ## Status and scope
 
+### Performance menu and render-mode switching
+
+Open **Performance** immediately to the right of **MTS-ESP**. Choose one entry under **Realtime Quality** and one under **Export Quality**. Both settings belong to the instance and are saved with the DAW project. A fresh instance starts at Full for both. Opening an older project retains its manual Device Samplerate until a Performance choice is made. Selecting a rate in the advanced Device Samplerate settings returns that instance to manual control.
+
+| Choice | Osirus | OsTIrus |
+|---|---|---|
+| Realtime Full | Native 46,875 Hz | Project rate, or closest supported rate |
+| Realtime Faster | 46,875 Hz, DSP clock capped at 68% | 32,000 Hz |
+| Realtime Ultrafast | 46,875 Hz, DSP clock capped at 50% | 32,000 Hz, DSP clock capped at 50% |
+| Export Full | Native 46,875 Hz | Project rate, or closest supported rate |
+| Export 2x and 4x | Unavailable on the fixed-rate engine | Available when the exact multiple is a supported engine rate |
+
+The TI family supports 32, 44.1, 48, 64, 88.2 and 96 kHz. A 48 kHz project offers a true 96 kHz 2x render. A 22.05 kHz project can render at 88.2 kHz using 4x. At 44.1 or 48 kHz, 4x exceeds the hardware range. If a saved multiplier becomes unavailable after a project-rate change, the instance uses Full for that bounce and retains the selection for compatible rates. The host still receives audio at its project rate. Export releases the realtime DSP clock cap. Lower clocks leave fewer cycles for demanding patches. The cheaper resampling algorithm alone gave mixed benchmark timings.
+
+The TI firmware sets oscillator increments at note-on. An immediate switch from 32 to 88.2 kHz turned a held A into a 1,212 Hz note. Moving and centering the wheel left that error in place. A fresh attack at the new rate measured 440 Hz. The plug-in queues a rate change through held and sustained notes, waits for 50 ms below -100 dBFS across the device outputs after release, and then switches. A fresh instance can change immediately. The same rule protects the return from an offline bounce. The mode switch follows the CLAP or VST3 host's offline notification.
+
+The Windows CLAP and VST3 audio hosts each held an A through the export notification, released it, played an export note, and repeated the test on return to realtime. At a 44.1 kHz project rate the TI reported 32,000 Hz during the held realtime note, 88,200 Hz after release in export, and 32,000 Hz again after release in realtime. Recorded pitches ranged from 439.49 to 440.39 Hz. The tests also exercised 96 kHz at 2x, 88.2 kHz at 4x from a 22.05 kHz project, and the fallback for a recalled 4x setting at 48 kHz. Osirus retained its native 46,875 Hz through the clock changes. The sustained-key, repeated-key, secondary-output release-tail, dynamic samplerate and resampler latency regressions passed.
+
+The final CLAP recalls both Performance choices and an older manual 32 kHz/75% clock state. Loading a new Full-clock project after that manual state restored 100% in export. TI native-polyphony mode also held pitch during the transition. In both running editors, clicking Performance offered two independently checked groups. The Osirus controls matched the oscillator selector's measured width and height. Both credit elements retained the Exomusica URL. Editor and menu screenshots are in the project-local `temp/mts-host/quality-qa` folder.
+
+Installed both Windows x64 instruments as VST3 and CLAP, including the additional top-level Osirus CLAP that FL Studio loads. Five installed binaries and both manifests matched the Release exports by SHA-256. All four official VST3 hashes matched their original inventory. Previous port copies are backed up in `temp/mts-host/pre-quality-menu`. All five installed binaries retuned two held keys independently via local MTS SysEx. The exact timing of `ositest.mid` produced all 44 upper attacks in both formats on both synths. No held pitch moved more than 1.3 cents from its starting value. The CLAP score checks used Ultrafast.
+
+The installed CLAP benchmark replayed the 13.415-second polyphonic lead score at a 44.1 kHz project rate and 256-frame buffers in continuous tuning mode with a 16-part limit. Each entry below is a median of five fresh-instance runs with all six combinations shuffled in each round. CPU seconds sum work across threads. The callback figure is the median of the runs' 99th-percentile audio callback times. Boot, patch loading and file writing are outside the timed interval.
+
+| Instrument | Metric | Full | Faster | Ultrafast |
+|---|---|---:|---:|---:|
+| Osirus | Process CPU seconds | 3.50 | 3.13 | 3.38 |
+| Osirus | Callback p99, ms | 2.47 | 1.83 | 2.85 |
+| OsTIrus | Process CPU seconds | 10.66 | 7.14 | 6.88 |
+| OsTIrus | Callback p99, ms | 4.64 | 2.93 | 6.87 |
+
+Faster reduced both median CPU time and callback duration in the unrestricted runs. The follow-up pinned the test host to the same four logical processors (affinity mask 0x55). Each instrument ran all six possible orderings of the three settings, with a fresh instance per render.
+
+| Instrument | Metric, six-run median | Full | Faster | Ultrafast |
+|---|---|---:|---:|---:|
+| Osirus | Process CPU seconds | 3.02 | 2.94 | 2.45 |
+| Osirus | Callback p99, ms | 1.79 | 2.29 | 1.46 |
+| OsTIrus | Process CPU seconds | 7.79 | 6.40 | 5.35 |
+| OsTIrus | Callback p99, ms | 3.26 | 2.39 | 2.92 |
+
+Ultrafast saved about 19% of process CPU on Osirus and 31% on OsTIrus against Full in the fixed-affinity comparison. Its slowest callbacks varied between runs. Faster was the more consistent realtime choice for OsTIrus. Lower clock limits can reduce the voice count a demanding sound can sustain. Both instruments default to Full. Local reproduction tools are `suite-quality.py`, `check-installed-quality.py`, `bench-quality-final.py` and `bench-quality-balanced.py` in `temp/mts-host`. The maintained guard regression is in `dynamicSamplerate_test`.
+
 ### Virus performance on the FL Studio score
 
 The user confirmed the first-free allocator in FL Studio. The MAME resampler now checks the channel's full retained input history before filtering. A silent channel produces a cleared output block while the sample clock advances normally. A release tail, impulse or quiet signal in the history still runs through the original filter. This also applies to the stereo input of an instrument that only receives MIDI. Osirus resamples from its fixed 46,875 Hz device rate. OsTIrus bypasses the resampler when the engine and host rates match.

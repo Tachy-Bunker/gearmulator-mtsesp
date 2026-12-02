@@ -40,7 +40,7 @@ namespace genericVirusUI
 
 			juceRmlUi::EventListener::AddClick(clonePtr, [this, &_processor, samplerate]
 			{
-				_processor.setPreferredDeviceSamplerate(samplerate);
+				_processor.useManualSamplerate(samplerate);
 				updateButtons();
 			});
 
@@ -72,7 +72,7 @@ namespace genericVirusUI
 
 		juceRmlUi::EventListener::AddClick(btAutomatic, [this, &processor]
 		{
-			processor.setPreferredDeviceSamplerate(0.0f);
+			processor.useManualSamplerate(0.0f);
 			updateButtons();
 		});
 

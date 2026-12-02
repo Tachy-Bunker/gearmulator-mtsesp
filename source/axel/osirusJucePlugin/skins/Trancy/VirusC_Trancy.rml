@@ -6,7 +6,7 @@
 		<link type="text/rcss" href="tus_juceskin.rcss"/>
 		<link type="text/rcss" href="VirusC_Trancy.rcss"/>
 	</head>
-	<body id="Root" rootScale="0.500000" style="left: 0dp; top: 0dp; width: 2501dp; height: 1152dp;">
+	<body id="Root" rootScale="0.500000" style="left: 0dp; top: 0dp; width: 2501dp; height: 1200dp; background-color: #303438;">
 		<img id="bg" class="jucePos" src="main_background.png" style="left: 0dp; top: 0dp; width: 2501dp; height: 1152dp;"/>
 		<div id="PatchName" class="jucePos juceLabel txt" style="left: 1477.7dp; top: 37.2dp; width: 391.35dp; height: 51.289dp; line-height: 51.289dp;">Osc 1 Shape</div>
 		<div id="FocusedParameterValue" class="jucePos juceLabel txt1" style="left: 1869.05dp; top: 44.2dp; width: 256.7dp; height: 38dp; background-color: #230303;line-height: 38dp;">-42</div>
@@ -450,7 +450,10 @@
 			</div>
 			<button id="PresetSave" class="jucePos juceButton btn_save_preset" isToggle="0" style="left: 2110dp; top: 47dp; width: 171dp; height: 50dp;"/>
 		</img>
-		<div id="DonateInfo" class="jucePos juceTextButton juceHyperlinkButton txt5" url="https://exomusica.com/resource/1" style="font-size: 15dp; left: 1030dp; top: 1117dp; width: 485dp; height: 28dp; line-height: 28dp;">MTS-ESP PORT BY TACHY BUNKER - DONATE AT EXOMUSICA.COM</div>
+		<div id="MtsTuning" class="jucePos juceTextButton txt2 performanceControl" style="font-size: 17dp; left: 1780dp; top: 1154dp; width: 122dp; height: 39dp; line-height: 39dp;">MTS-ESP</div>
+		<div class="jucePos" style="left: 1910dp; top: 1160dp; width: 2dp; height: 27dp; background-color: #b6b6b6;"/>
+		<div id="Performance" class="jucePos juceTextButton txt2 performanceControl" style="font-size: 15dp; left: 1920dp; top: 1154dp; width: 122dp; height: 39dp; line-height: 39dp;">Performance</div>
+		<div id="DonateInfo" class="jucePos juceTextButton juceHyperlinkButton txt5" url="https://exomusica.com/resource/1" style="font-size: 45dp; left: 15dp; top: 1150dp; width: 1705dp; height: 50dp; line-height: 50dp;">MTS-ESP PORT BY TACHY BUNKER - DONATE AT EXOMUSICA.COM</div>
 		<div id="VersionNumber" class="jucePos juceLabel txt6" style="left: 251.902dp; top: 1117dp; width: 56.1816dp; height: 28dp; line-height: 28dp;">1.12.34</div>
 		<div id="DeviceModel" class="jucePos juceLabel txt7" style="left: 448dp; top: 1117dp; width: 54.4257dp; height: 28dp; line-height: 28dp;">C</div>
 		<combo id="RomSelector" class="jucePos txt8" style="left: 651dp; top: 1117dp; width: 274dp; height: 28dp; line-height: 28dp;">

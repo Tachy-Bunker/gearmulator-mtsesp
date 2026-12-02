@@ -875,7 +875,11 @@ namespace mcpServer
 
 					auto result = JsonValue::object();
 					result.set("valid", JsonValue::fromBool(plugin.isValid()));
-					result.set("hostSamplerate", JsonValue::fromDouble(static_cast<double>(plugin.getHostSamplerate())));
+					{
+						const juce::ScopedLock lock(processor->getCallbackLock());
+						result.set("hostSamplerate", JsonValue::fromDouble(plugin.getHostSamplerate()));
+						result.set("deviceSamplerate", JsonValue::fromDouble(plugin.getDevice()->getSamplerate()));
+					}
 					result.set("dspClockPercent", JsonValue::fromInt(static_cast<int>(processor->getDspClockPercent())));
 					result.set("dspClockHz", JsonValue::fromInt64(static_cast<int64_t>(processor->getDspClockHz())));
 					result.set("canModifyDspClock", JsonValue::fromBool(processor->canModifyDspClock()));

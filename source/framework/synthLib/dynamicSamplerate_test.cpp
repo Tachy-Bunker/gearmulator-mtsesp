@@ -48,6 +48,38 @@ namespace
 		}
 	};
 
+	void testRenderActivity()
+	{
+		synthLib::RenderActivity activity;
+		std::array<float, 128> left{}, right{};
+		synthLib::TAudioOutputs outputs{};
+		outputs[0] = left.data();
+		outputs[1] = right.data();
+		auto midi = [&](uint8_t status, uint8_t key, uint8_t value)
+		{
+			activity.observe({synthLib::MidiEventSource::Host, status, key, value});
+		};
+		auto tail = [&] { activity.observeTail(outputs, 2, left.size(), 32000.f); };
+		require(activity.canChangeRate(), "fresh instance should allow the export rate immediately");
+		midi(0x90, 60, 90);
+		midi(0x90, 60, 90);
+		midi(0x80, 60, 0);
+		for (int i = 0; i < 20; ++i) tail();
+		require(!activity.canChangeRate(), "repeated note still held during a silent attack");
+		midi(0xb0, 64, 127);
+		midi(0x90, 60, 0);
+		midi(0xb1, 120, 0);
+		for (int i = 0; i < 20; ++i) tail();
+		require(!activity.canChangeRate(), "sustain on another channel must survive all-sound-off");
+		midi(0xb0, 64, 0);
+		right.back() = 0.001f;
+		for (int i = 0; i < 20; ++i) tail();
+		require(!activity.canChangeRate(), "release tail on the second output changed rate");
+		right.back() = 0;
+		for (int i = 0; i < 13; ++i) tail();
+		require(activity.canChangeRate(), "released voices never allowed an export rate change");
+	}
+
 	void test(const synthLib::Resampler::Mode _mode, float _host)
 	{
 		float in[256]{}, left[256]{}, right[256]{};
@@ -183,6 +215,7 @@ void operator delete[](void* _p) noexcept { std::free(_p); }
 int main()
 {
 	baseLib::disableErrorDialogs();
+	testRenderActivity();
 
 	for(auto mode : {synthLib::Resampler::Mode::Legacy, synthLib::Resampler::Mode::MameHq,
 		synthLib::Resampler::Mode::MameLofi})

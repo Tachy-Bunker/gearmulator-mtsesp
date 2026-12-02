@@ -243,8 +243,10 @@ namespace pluginLib
 		// keeps its index, so the selected one stays selected. Called on the message thread
 		virtual std::vector<std::string> findNewFirmwareImages() { return {}; }
 
-	private:
 		void prepareToPlay(double sampleRate, int maximumExpectedSamplesPerBlock) override;
+		void prepareToPlayAtRate(double sampleRate, int samplesPerBlock, float preferredDeviceRate);
+
+	private:
 		void releaseResources() override;
 		void processorLayoutsChanged() override;
 

@@ -986,3 +986,14 @@ treenode:selected
 	background-color: #3b4150;
 }
 
+
+@spritesheet performanceWaveSelector
+{
+	src: osc_page-sub-fixed.png;
+	waveSelector: 20px 93px 158px 45px;
+}
+.performanceControl
+{
+	decorator: image(waveSelector);
+	text-align: left;
+}

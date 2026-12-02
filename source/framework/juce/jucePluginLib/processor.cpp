@@ -798,11 +798,16 @@ namespace pluginLib
 	//==============================================================================
 	void Processor::prepareToPlay(double sampleRate, int samplesPerBlock)
 	{
+		prepareToPlayAtRate(sampleRate, samplesPerBlock, m_preferredDeviceSamplerate);
+	}
+
+	void Processor::prepareToPlayAtRate(double sampleRate, int samplesPerBlock, float preferredDeviceRate)
+	{
 		// Use this method as the place to do any pre-playback
 		// initialisation that you need
 		m_hostSamplerate = static_cast<float>(sampleRate);
 
-		getPlugin().setHostSamplerate(static_cast<float>(sampleRate), m_preferredDeviceSamplerate);
+		getPlugin().setHostSamplerate(static_cast<float>(sampleRate), preferredDeviceRate);
 		getPlugin().setBlockSize(samplesPerBlock);
 
 		updateLatencySamples();

@@ -20,9 +20,142 @@ namespace virus
 	{
 	}
 
+	VirusProcessor::QualityOption VirusProcessor::qualityOption(bool offline, Quality choice) const
+	{
+		const auto host = getHostSamplerate();
+		const auto rates = getDeviceSupportedSamplerates();
+		if (rates.empty())
+			return {};
+		const bool full = choice == Quality::Full;
+		if (rates.size() == 1)
+		{
+			if (offline || full)
+				return {rates.front(), full};
+			return {rates.front(), true, choice == Quality::Faster ? 68u : 50u};
+		}
+
+		if (!offline && !full)
+			return {32000.f, true, choice == Quality::Ultrafast ? 50u : 0u};
+		if (host <= 0)
+			return {0, full};
+		const float target = full ? host : host * (choice == Quality::Faster ? 2.f : 4.f);
+		const auto match = std::find(rates.begin(), rates.end(), target);
+		if (match != rates.end())
+			return {*match, true};
+		if (!full)
+			return {target, false};
+		const auto nearest = std::min_element(rates.begin(), rates.end(), [host](float a, float b)
+		{
+			return std::abs(host - a) < std::abs(host - b);
+		});
+		return {*nearest, true};
+	}
+
+	void VirusProcessor::applyQuality(bool offline)
+	{
+		const auto& profile = m_profiles[offline];
+		if (!m_usePerformance || !profile.available || profile.rate <= 0)
+			return;
+		auto& plugin = getPlugin();
+		plugin.requestRenderSamplerate(profile.rate);
+		plugin.setRenderClockLimit(profile.clockLimit);
+	}
+
+	void VirusProcessor::configureQuality()
+	{
+		if (!m_usePerformance || getHostSamplerate() <= 0)
+			return;
+		for (const bool offline : {false, true})
+		{
+			auto& profile = m_profiles[offline];
+			profile = qualityOption(offline, quality(offline));
+			if (!profile.available)
+				profile = qualityOption(offline, Quality::Full);
+		}
+		const bool offline = isNonRealtime();
+		applyQuality(offline);
+		// Hosts can announce export inside the audio callback. Prepare the other filter in advance.
+		std::vector<float> rates{m_profiles[0].rate};
+		if (m_profiles[1].rate != rates.front())
+			rates.push_back(m_profiles[1].rate);
+		getPlugin().prepareRenderSamplerates(rates);
+		updateLatencySamples();
+	}
+
+	void VirusProcessor::setQuality(bool offline, Quality choice)
+	{
+		{
+			const juce::ScopedLock lock(getCallbackLock());
+			if (!qualityOption(offline, choice).available)
+				return;
+			(offline ? m_exportQuality : m_realtimeQuality).store(choice);
+			m_usePerformance = true;
+			configureQuality();
+		}
+		updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged(true));
+	}
+
+	void VirusProcessor::useManualSamplerate(float rate)
+	{
+		const juce::ScopedLock lock(getCallbackLock());
+		m_usePerformance = false;
+		m_profiles = {};
+		m_realtimeQuality = m_exportQuality = Quality::Full;
+		setPreferredDeviceSamplerate(rate);
+		getPlugin().setRenderClockLimit(0);
+		getPlugin().prepareRenderSamplerates({});
+		updateLatencySamples();
+	}
+
+	void VirusProcessor::prepareToPlay(double sampleRate, int blockSize)
+	{
+		const juce::ScopedLock lock(getCallbackLock());
+		auto& plugin = getPlugin();
+		if (getDeviceSupportedSamplerates().size() > 1)
+			plugin.enableRenderRateGuard();
+		const float rate = m_usePerformance ? plugin.getDevice()->getSamplerate() : getPreferredDeviceSamplerate();
+		prepareToPlayAtRate(sampleRate, blockSize, rate);
+		configureQuality();
+	}
+
+	void VirusProcessor::setNonRealtime(bool offline) noexcept
+	{
+		const bool changed = isNonRealtime() != offline;
+		Processor::setNonRealtime(offline);
+		if (!changed)
+			return;
+		const juce::ScopedLock lock(getCallbackLock());
+		applyQuality(isNonRealtime());
+		// Processor::processBlock publishes latency changes through its message-thread updater.
+	}
+
+	bool VirusProcessor::loadCustomData(const std::vector<uint8_t>& data)
+	{
+		const juce::ScopedLock lock(getCallbackLock());
+		if (getHostSamplerate() > 0)
+			useManualSamplerate(0);
+		else if (getPreferredDeviceSamplerate() != 0)
+			setPreferredDeviceSamplerate(0);
+		// The DSPC chunk is omitted at the normal clock. A previous project's manual clock must not leak in.
+		if (getDspClockPercent() != 100)
+			setDspClockPercent(100);
+		m_usePerformance = false;
+		m_realtimeQuality = m_exportQuality = Quality::Full;
+		const auto result = Processor::loadCustomData(data);
+		configureQuality();
+		return result;
+	}
+
 	void VirusProcessor::saveChunkData(baseLib::BinaryStream& stream)
 	{
+		const juce::ScopedLock lock(getCallbackLock());
 		Processor::saveChunkData(stream);
+		if (m_usePerformance)
+		{
+			baseLib::ChunkWriter qualityChunk(stream, "PERF", 1);
+			stream.write(static_cast<uint8_t>(quality(false)));
+			stream.write(static_cast<uint8_t>(quality(true)));
+		}
 		baseLib::ChunkWriter chunk(stream, "MTSC", 2);
 		stream.write(static_cast<uint8_t>(m_mts->mode.load()));
 		stream.write(m_mts->partsPerSound.load());
@@ -31,6 +164,16 @@ namespace virus
 	void VirusProcessor::loadChunkData(baseLib::ChunkReader& reader)
 	{
 		Processor::loadChunkData(reader);
+		reader.add("PERF", 1, [this](baseLib::BinaryStream& stream, uint32_t)
+		{
+			const auto live = stream.read<uint8_t>(), bounce = stream.read<uint8_t>();
+			if (live <= 2 && bounce <= 2)
+			{
+				m_realtimeQuality = static_cast<Quality>(live);
+				m_exportQuality = static_cast<Quality>(bounce);
+				m_usePerformance = true;
+			}
+		});
 		reader.add("MTSC", 2, [this](baseLib::BinaryStream& stream, uint32_t version)
 		{
 			const auto mode = stream.read<uint8_t>();
@@ -91,6 +234,8 @@ namespace virus
 
 		m_onFirmwareChanged.set(evFirmwareChanged, [this](uint32_t)
 		{
+			const juce::ScopedLock lock(getCallbackLock());
+			configureQuality();
 			zynthianExportLv2Presets();
 		});
 

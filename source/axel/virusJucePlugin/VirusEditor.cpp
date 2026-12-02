@@ -71,6 +71,42 @@ namespace genericVirusUI
 			});
 		}
 
+		if (auto* performance = findChild("Performance", false))
+		{
+			juceRmlUi::EventListener::AddClick(performance, [this, performance]
+			{
+				m_tuningMenu = std::make_shared<juceRmlUi::Menu>();
+				if (!m_processor.usesPerformanceSettings())
+					m_tuningMenu->addEntry("Using Device Samplerate from Settings", false, false, {});
+				for (const bool offline : {false, true})
+				{
+					m_tuningMenu->addEntry(offline ? "Export Quality" : "Realtime Quality", false, false, {});
+					const std::array<const char*, 3> labels = offline
+						? std::array{"Full", "2x", "4x"}
+						: std::array{"Full", "Faster", "Ultrafast"};
+					for (uint8_t i = 0; i < labels.size(); ++i)
+					{
+						const auto choice = static_cast<virus::VirusProcessor::Quality>(i);
+						const auto option = m_processor.qualityOption(offline, choice);
+						std::string label(labels[i]);
+						if (option.available && option.rate > 0)
+							label += " (" + std::to_string(static_cast<int>(option.rate)) + " Hz" +
+								(option.clockLimit ? ", DSP " + std::to_string(option.clockLimit) + "%" : "") + ")";
+						if (!option.available)
+							label += " (unavailable)";
+						const auto selected = m_processor.quality(offline);
+						const bool checked = m_processor.usesPerformanceSettings() && option.available && (choice == selected ||
+							(i == 0 && !m_processor.qualityOption(offline, selected).available));
+						m_tuningMenu->addEntry(label, option.available, checked,
+							[this, offline, choice] { m_processor.setQuality(offline, choice); });
+					}
+					if (!offline)
+						m_tuningMenu->addSeparator();
+				}
+				m_tuningMenu->open(performance, performance->GetAbsoluteOffset(Rml::BoxArea::Border), 16);
+			});
+		}
+
 		m_presetName = findChild("PatchName");
 
 		m_romSelector = std::make_unique<jucePluginEditorLib::FirmwareSelector>(*this, findChild<juceRmlUi::ElemComboBox>("RomSelector"));

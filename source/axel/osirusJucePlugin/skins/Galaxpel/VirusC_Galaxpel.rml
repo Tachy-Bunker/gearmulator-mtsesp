@@ -996,8 +996,10 @@
 				<button id="PartSolo15" class="jucePos juceButton btn2-52x36" onclick="toggleSolo(15)" style="left: 61dp; top: 1043dp; width: 52dp; height: 36dp;"/>
 			</div>
 		</div>
-		<div id="MtsTuning" class="jucePos juceTextButton txt9" style="left: 755dp; top: 1542dp; width: 240dp; height: 45dp; line-height: 45dp;">MTS-ESP</div>
-		<div id="DonateInfo" class="jucePos juceTextButton juceHyperlinkButton txt9" url="https://exomusica.com/resource/1" style="font-size: 15dp; left: 150dp; top: 1542dp; width: 533dp; height: 45dp; line-height: 45dp;">MTS-ESP PORT BY TACHY BUNKER - DONATE AT EXOMUSICA.COM</div>
-		<div id="VersionInfo" class="jucePos juceLabel txt10" style="left: 1290.77dp; top: 1542dp; width: 1400.62dp; height: 45dp; line-height: 45dp;">DSP56300 Emulator Version 0.8.15 - March 12 2042 12:34:56</div>
+		<div id="MtsTuning" class="jucePos juceTextButton txt2 performanceControl" style="font-size: 27dp; left: 1345dp; top: 1542dp; width: 158dp; height: 45dp; line-height: 45dp;">MTS-ESP</div>
+		<div class="jucePos" style="left: 1511dp; top: 1548dp; width: 2dp; height: 33dp; background-color: #b6b6b6;"/>
+		<div id="Performance" class="jucePos juceTextButton txt2 performanceControl" style="font-size: 22dp; left: 1521dp; top: 1542dp; width: 158dp; height: 45dp; line-height: 45dp;">Performance</div>
+		<div id="DonateInfo" class="jucePos juceTextButton juceHyperlinkButton txt9" url="https://exomusica.com/resource/1" style="font-size: 45dp; left: 10dp; top: 1539dp; width: 1320dp; height: 50dp; line-height: 50dp;">MTS-ESP PORT BY TACHY BUNKER - DONATE AT EXOMUSICA.COM</div>
+		<div id="VersionInfo" class="jucePos juceLabel txt10" style="left: 1810dp; top: 1542dp; width: 883dp; height: 45dp; line-height: 45dp;">DSP56300 Emulator Version 0.8.15 - March 12 2042 12:34:56</div>
 	</body>
 </rml>

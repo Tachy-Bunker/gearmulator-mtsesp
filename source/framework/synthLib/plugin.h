@@ -5,6 +5,7 @@
 #include <functional>
 
 #include "midiTypes.h"
+#include "renderActivity.h"
 #include "resamplerInOut.h"
 
 #include "dsp56kBase/ringbuffer.h"
@@ -38,6 +39,9 @@ namespace synthLib
 
 		void addMidiEvent(const SMidiEvent& _ev);
 
+		void enableRenderRateGuard();
+		void requestRenderSamplerate(float rate);
+		void prepareRenderSamplerates(const std::vector<float>& rates);
 		bool setPreferredDeviceSamplerate(float _samplerate);
 
 		void setHostSamplerate(float _hostSamplerate, float _preferredDeviceSamplerate);
@@ -60,6 +64,7 @@ namespace synthLib
 		Device* getDevice() const { return m_device; }
 
 		// The device's clock is set with the processing lock held, so that it never changes in the middle of process()
+		void setRenderClockLimit(uint32_t limit);
 		bool setDspClockPercent(uint32_t _percent);
 
 		bool getState(std::vector<uint8_t>& _state, StateType _type);
@@ -155,5 +160,8 @@ namespace synthLib
 		// block starts that much earlier than a straight run would, and that is not a jump of its own.
 		double m_loopWrapPpq = 0.0;
 		std::atomic<uint32_t> m_transportGeneration{0};
+		uint32_t m_renderClockLimit = 0;
+		uint32_t m_requestedClockPercent = 100;
+		std::unique_ptr<RenderActivity> m_renderActivity;
 	};
 }

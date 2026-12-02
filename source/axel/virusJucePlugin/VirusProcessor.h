@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+#include <atomic>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -21,6 +23,21 @@ namespace virus
 
 	    void processBpm(float _bpm) override;
 		virusLib::MtsClient& tuning() { return *m_mts; }
+		enum class Quality : uint8_t { Full, Faster, Ultrafast };
+		struct QualityOption
+		{
+			float rate = 0;
+			bool available = false;
+			uint32_t clockLimit = 0;
+		};
+		QualityOption qualityOption(bool offline, Quality choice) const;
+		Quality quality(bool offline) const { return (offline ? m_exportQuality : m_realtimeQuality).load(); }
+		bool usesPerformanceSettings() const { return m_usePerformance.load(); }
+		void setQuality(bool offline, Quality choice);
+		void useManualSamplerate(float rate);
+		bool loadCustomData(const std::vector<uint8_t>& data) override;
+		void setNonRealtime(bool offline) noexcept override;
+		void prepareToPlay(double sampleRate, int blockSize) override;
 		void saveChunkData(baseLib::BinaryStream& stream) override;
 		void loadChunkData(baseLib::ChunkReader& reader) override;
 
@@ -58,6 +75,11 @@ namespace virus
 	    // _____________
 		//
 	private:
+		void configureQuality();
+		std::atomic<Quality> m_realtimeQuality{Quality::Full}, m_exportQuality{Quality::Full};
+		std::atomic<bool> m_usePerformance{true};
+		std::array<QualityOption, 2> m_profiles{};
+		void applyQuality(bool offline);
 		const virusLib::ROMFile* getRom(uint32_t _index) const;
 		std::vector<std::string> findNewFirmwareImages() override;
 

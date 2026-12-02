@@ -18,6 +18,7 @@ namespace synthLib
 	, m_midiClock(*this)
 	, m_deviceSamplerate(_device->getSamplerate())
 	, m_callbackDeviceInvalid(std::move(_callbackDeviceInvalid))
+	, m_requestedClockPercent(_device->getDspClockPercent())
 	{
 		std::vector<float> rates;
 		m_device->getDynamicSamplerates(rates);
@@ -39,13 +40,51 @@ namespace synthLib
 	bool Plugin::setDspClockPercent(const uint32_t _percent)
 	{
 		std::lock_guard lock(m_lock);
-		return m_device && m_device->setDspClockPercent(_percent);
+		if (!m_device || !m_device->setDspClockPercent(m_renderClockLimit ? std::min(_percent, m_renderClockLimit) : _percent))
+			return false;
+		m_requestedClockPercent = _percent;
+		return true;
+	}
+
+	void Plugin::setRenderClockLimit(uint32_t limit)
+	{
+		std::lock_guard lock(m_lock);
+		m_renderClockLimit = limit;
+		const auto effective = limit ? std::min(m_requestedClockPercent, limit) : m_requestedClockPercent;
+		if (m_device && m_device->getDspClockPercent() != effective)
+			m_device->setDspClockPercent(effective);
+	}
+
+	void Plugin::enableRenderRateGuard()
+	{
+		std::lock_guard lock(m_lock);
+		if (!m_renderActivity)
+			m_renderActivity = std::make_unique<RenderActivity>();
+	}
+
+	void Plugin::requestRenderSamplerate(float rate)
+	{
+		std::lock_guard lock(m_lock);
+		if (m_renderActivity && !m_renderActivity->canChangeRate())
+		{
+			m_renderActivity->requestedRate = rate == m_deviceSamplerate ? 0.f : rate;
+			return;
+		}
+		setPreferredDeviceSamplerate(rate);
+	}
+
+	void Plugin::prepareRenderSamplerates(const std::vector<float>& rates)
+	{
+		std::lock_guard lock(m_lock);
+		m_resampler.prepareDeviceSamplerates(rates);
 	}
 
 	bool Plugin::setPreferredDeviceSamplerate(const float _samplerate)
 	{
 		std::lock_guard lock(m_lock);
 
+		if (m_renderActivity)
+			m_renderActivity->requestedRate = 0;
 		const auto sr = m_device->getDeviceSamplerate(_samplerate, m_hostSamplerate);
 
 		if(sr == m_deviceSamplerate)  // NOLINT(clang-diagnostic-float-equal)
@@ -149,12 +188,22 @@ namespace synthLib
 		insertLoopWraps(_bpm, _ppqPos, _isPlaying, _hasPpqPosition, _count, _loop);
 		processMidiClock(_bpm, _ppqPos, _isPlaying, _count);
 
+		if (m_renderActivity)
+		{
+			if (m_renderActivity->requestedRate && m_renderActivity->canChangeRate())
+				setPreferredDeviceSamplerate(m_renderActivity->requestedRate);
+			for (const auto& event : m_midiIn)
+				m_renderActivity->observe(event);
+		}
+
 		m_resampler.process(inputs, outputs, m_midiIn, m_midiOut, static_cast<uint32_t>(_count), 
 			[&](const TAudioInputs& _ins, const TAudioOutputs& _outs, size_t _c, const ResamplerInOut::TMidiVec& _midiIn, ResamplerInOut::TMidiVec& _midiOut)
 		{
 			m_device->process(_ins, _outs, _c, _midiIn, _midiOut);
 		});
 
+		if (m_renderActivity)
+			m_renderActivity->observeTail(outputs, m_device->getChannelCountOut(), _count, m_hostSamplerate);
 		m_midiIn.clear();
 	}
 
@@ -186,6 +235,9 @@ namespace synthLib
 		delete m_device;
 
 		m_device = _device;
+		m_requestedClockPercent = m_device->getDspClockPercent();
+		if (m_renderClockLimit && m_requestedClockPercent > m_renderClockLimit)
+			m_device->setDspClockPercent(m_renderClockLimit);
 		m_deviceInvalidReported = false;
 
 		m_device->setSamplerate(m_deviceSamplerate);
@@ -250,6 +302,8 @@ namespace synthLib
 		if (restored)
 		{
 			// Pending events belong to the previous state. New input waits for restore.
+			if (m_renderActivity)
+				*m_renderActivity = RenderActivity{};
 			m_midiInRingBuffer.clear();
 			m_midiIn.clear();
 			m_midiOut.clear();

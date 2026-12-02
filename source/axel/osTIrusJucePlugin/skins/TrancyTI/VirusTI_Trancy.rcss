@@ -3295,7 +3295,7 @@
 	line-height: 38dp;
 	decorator: image(footerMetalBlank);
 	color: #303e48;
-	font-size: 21dp;
+	font-size: 26.25dp;
 	text-align: center;
 }
 .portCredit:hover
@@ -3359,4 +3359,14 @@ scrollbarvertical sliderbar
 scrollbarhorizontal sliderbar
 {
 	min-width: 30dp;
+}
+
+.performanceControl
+{
+	top: 1250dp;
+	height: 42dp;
+	line-height: 42dp;
+	color: #ffffff;
+	font-size: 26dp;
+	text-align: center;
 }

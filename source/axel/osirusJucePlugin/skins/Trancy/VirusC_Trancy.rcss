@@ -748,3 +748,14 @@ tree
 	background-color: rgb(32,32,32);
 }
 
+
+@spritesheet performanceWaveSelector
+{
+	src: panel_1.png;
+	waveSelector: 57px 83px 122px 39px;
+}
+.performanceControl
+{
+	decorator: image(waveSelector);
+	text-align: left;
+}
