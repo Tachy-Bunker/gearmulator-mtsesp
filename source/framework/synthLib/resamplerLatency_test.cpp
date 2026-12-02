@@ -1,6 +1,8 @@
 #include "device.h"
 #include "plugin.h"
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -13,6 +15,44 @@
 // asks for, like the emulated devices do. The click is found in the host-rate output and compared with the latency.
 namespace
 {
+	// A pulse on either side of a long silence must keep its full filter tail and its phase.
+	bool checkSilentChannels(const synthLib::Resampler::Mode mode)
+	{
+		constexpr uint32_t sourceRate = 46875, hostRate = 44100, blockSize = 64;
+		synthLib::Resampler stream(sourceRate, hostRate, mode);
+		auto reference = synthLib::MameResampler::create(mode == synthLib::Resampler::Mode::MameHq
+			? synthLib::MameResamplerMode::Hq : synthLib::MameResamplerMode::Lofi, sourceRate, hostRate);
+		std::array<std::deque<float>, 2> source;
+		for (auto& channel : source)
+			channel.resize(4096);
+		source[0][65] = 0.75f;
+		source[1][1211] = -0.5f;
+		source[0][2103] = 1e-12f;
+
+		size_t inputOffset = 0;
+		std::array<std::array<float, blockSize>, 2> audio{};
+		synthLib::TAudioOutputs outputs{audio[0].data(), audio[1].data()};
+		for (uint32_t offset = 0; offset < 3072; offset += blockSize)
+		{
+			for (auto& channel : audio)
+				channel.fill(1.0f);
+			stream.process(outputs, 2, blockSize, false, [&](synthLib::TAudioOutputs& inputs, uint32_t count)
+			{
+				for (size_t c = 0; c < source.size(); ++c)
+					std::copy_n(source[c].begin() + inputOffset, count, inputs[c]);
+				inputOffset += count;
+			});
+			for (size_t c = 0; c < source.size(); ++c)
+			{
+				std::array<float, blockSize> expected{};
+				reference->apply(source[c], 0, expected.data(), offset, blockSize, 1.0f);
+				if (audio[c] != expected)
+					return false;
+			}
+		}
+		return true;
+	}
+
 	class ClickDevice final : public synthLib::Device
 	{
 	public:
@@ -113,6 +153,13 @@ int main()
 {
 	const synthLib::Resampler::Mode modes[] = {synthLib::Resampler::Mode::Legacy, synthLib::Resampler::Mode::MameHq, synthLib::Resampler::Mode::MameLofi};
 	int failures = 0;
+
+	for (const auto mode : {synthLib::Resampler::Mode::MameHq, synthLib::Resampler::Mode::MameLofi})
+	{
+		const bool ok = checkSilentChannels(mode);
+		failures += ok ? 0 : 1;
+		std::printf("%s silent channels and filter tails, mode %d\n", ok ? "ok  " : "FAIL", static_cast<int>(mode));
+	}
 
 	for(const auto device : {32000.0f, 46875.0f, 88200.0f})
 	{

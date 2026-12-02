@@ -84,7 +84,10 @@ uint32_t synthLib::Resampler::processResampleMame(const TAudioOutputs& _output, 
 	for (uint32_t i = 0; i < _numChannels; ++i)
 	{
 		std::fill(_output[i], _output[i] + _numSamples, 0.0f);
-		m_mameResamplerOut[i]->apply(m_mameTempOutput[i], m_mameSourceBaseSample, _output[i], m_mameDestSample, _numSamples, 1.0f);
+		const auto& history = m_mameTempOutput[i];
+		// Include the filter tail when checking silent inputs and unused outputs.
+		if (std::any_of(history.begin(), history.end(), [](float sample) { return sample != 0.0f; }))
+			m_mameResamplerOut[i]->apply(history, m_mameSourceBaseSample, _output[i], m_mameDestSample, _numSamples, 1.0f);
 	}
 
 	m_mameDestSample += _numSamples;

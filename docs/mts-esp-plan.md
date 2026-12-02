@@ -2,6 +2,28 @@
 
 ## Status and scope
 
+### Virus performance on the FL Studio score
+
+The user confirmed the first-free allocator in FL Studio. The MAME resampler now checks the channel's full retained input history before filtering. A silent channel produces a cleared output block while the sample clock advances normally. A release tail, impulse or quiet signal in the history still runs through the original filter. This also applies to the stereo input of an instrument that only receives MIDI. Osirus resamples from its fixed 46,875 Hz device rate. OsTIrus bypasses the resampler when the engine and host rates match.
+
+The Windows CLAP benchmark used the Virus C ROM and TI firmware, the same polyphonic `smoovLd zs` patch, continuous tuning, 16 parts, 100% DSP clock, HQ resampling, a 44.1 kHz host and 256-frame buffers. It applied local MTS offsets and replayed the exact MIDI timing from the user's score. Each figure is the median of five fresh-instance renders in shuffled order. Process CPU counts work across all threads over 13.415 seconds of audio. The callback column is the median of the five per-run 99th percentiles. Boot, patch loading and file writes were outside the timed interval.
+
+| Instrument and device rate | CPU seconds, prior → revised | 99th-percentile callback, prior → revised |
+|---|---:|---:|
+| Osirus, 46,875 Hz | 5.31 → 3.33 | 3.19 → 2.08 ms |
+| OsTIrus, 32,000 Hz | 10.94 → 6.97 | 5.01 → 3.29 ms |
+| OsTIrus, 44,100 Hz | 9.36 → 9.72 | 3.90 → 4.00 ms |
+
+Osirus produced the same main-output samples in all ten poly-lead recordings. At matched rates the TI control gave mixed results. Four further alternating runs per build on one logical processor from each physical core gave median CPU times of 9.06 and 8.66 seconds. There was no repeatable improvement at the native rate. A separate prototype reduced the work of scanning TI synchronization markers and creating silent DSP input frames. Its native-device render times overlapped the control in reverse-order runs, so it stays out of the release.
+
+For OsTIrus, **Device Samplerate → Automatic (Match with host)** keeps the normal bandwidth. **32000 Hz** is an optional per-instance choice under **Undocumented, use with care**. It limits the engine bandwidth to 16 kHz and can change the sound of a bright patch. On this score, using eight parts instead of 16 at the default rates changed median CPU by about 1% on Osirus and 3% on OsTIrus in a separate three-run comparison, within the run-to-run spread. Lowering the clock to 75% also gave mixed results. All 44 upper notes played on both instruments in the sine control at eight parts and at the lower clock. Keep the 16-part, 100% clock defaults.
+
+The benchmark host, logs, private ROM settings and waveforms stay local in `temp/mts-host`. To repeat the five-run package comparison in this workspace, run `python temp/mts-host/perf-compare.py embench 5` with the MTS master closed. The maintained regression in `resamplerLatency_test` compares pulses on separate channels, a very quiet pulse and silence across block boundaries against the full HQ and lo-fi filters. Both reference checks and all 36 input and MIDI latency cases passed.
+
+Both Windows x64 instruments are installed as CLAP and VST3, including FL Studio's separate top-level Osirus CLAP. All five installed binaries and both VST3 manifests match the Release exports by SHA-256. The prior copies are in `temp/mts-host/pre-performance`. The CLAP and VST3 score tests detected 44 of 44 upper attacks with at most 1.2 cents of variation from the four held pitches' starting values. All five installed binaries followed independent local SysEx retunes during a chord. Both Release CLAPs also filtered an unmapped key, followed a live master, switched to local tuning on disconnect, and followed a reattached master while the key was still held. The temporary master was removed. The Virus C allocator, sustain, output-isolation and native-polyphony regressions passed.
+
+The measured change is ready for use. The remaining native-rate TI performance question is where its two DSP threads spend time on demanding patches in FL Studio. Profile that workload before changing synchronization or firmware behavior. The other emulators remain a separate tuning milestone.
+
 ### FL Studio held-chord score regression
 
 On every note-on the Virus allocator now searches the sound's prepared parts from the lowest physical MIDI channel upward. It stops at the first part with both its key and sustain released. An occupied part keeps its channel and its tuning. Continuous mode still follows changes from the MTS master. The previous oldest-release policy spread a repeated melody note across every spare part. Full-pool behavior and the user's logical multi are preserved.
