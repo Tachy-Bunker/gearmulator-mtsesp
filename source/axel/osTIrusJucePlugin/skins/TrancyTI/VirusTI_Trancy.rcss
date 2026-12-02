@@ -3280,6 +3280,30 @@
 	text-decoration: underline;
 }
 
+/* Use an unprinted section of the same brushed-metal strip behind the credit. */
+@spritesheet footerMetal
+{
+	footerMetalBlank: 1320px 1255px 365px 38px;
+	src: background.png;
+}
+.portCredit
+{
+	left: 1689dp;
+	top: 1255dp;
+	width: 850dp;
+	height: 38dp;
+	line-height: 38dp;
+	decorator: image(footerMetalBlank);
+	color: #303e48;
+	font-size: 21dp;
+	text-align: center;
+}
+.portCredit:hover
+{
+	color: #005182;
+	text-decoration: underline;
+}
+
 /* multi page: one vertical stripe per part */
 .multiStripeAlt
 {

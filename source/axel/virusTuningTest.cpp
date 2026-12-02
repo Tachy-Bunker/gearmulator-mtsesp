@@ -204,6 +204,32 @@ int main(int argc, char** argv)
 	std::printf("Logical arrangement identical at 16 and 1 parts: %d\n", arrangement == limitedArrangement);
 	passed &= !arrangement.empty() && arrangement == limitedArrangement;
 
+	// Fill three tuning parts. The fourth attack must leave the entire chord intact,
+	// and a released middle key must be reusable even while its neighbours stay down.
+	renderer.settings->mode = MtsClient::Mode::Continuous;
+	renderer.settings->partsPerSound = 3;
+	renderer.sendDump(Microcontroller::createSingleDump(rom, BankNumber::EditBuffer, SINGLE, single));
+	const auto midi = [](uint8_t status, uint8_t key, uint8_t value) { return SMidiEvent(MidiEventSource::Host, status, key, value); };
+	const auto chordMatches = [&](const char* name, const std::vector<float>& audio,
+		std::initializer_list<int> sounding, std::initializer_list<int> quiet)
+	{
+		const auto audible = [&](int key) { return measure(audio, rate, 440.0 * std::exp2((key - 69) / 12.0)) > 0; };
+		const bool match = std::all_of(sounding.begin(), sounding.end(), audible) && std::none_of(quiet.begin(), quiet.end(), audible);
+		std::printf("%s: %s\n", name, match ? "pass" : "FAIL");
+		return match;
+	};
+	renderer.render({midi(0x90, 50, 100), midi(0x90, 57, 100), midi(0x90, 63, 100)});
+	passed &= chordMatches("Overflow preserves all three keys", renderer.render({midi(0x90, 67, 100)}), {50, 57, 63}, {67});
+	passed &= chordMatches("Middle part reused", renderer.render({midi(0x80, 57, 0), midi(0x90, 71, 100)}), {50, 63, 71}, {57});
+	passed &= chordMatches("Pedal protects released key", renderer.render({midi(0xb0, 64, 127), midi(0x90, 63, 0),
+		midi(0x90, 67, 100)}), {50, 63, 71}, {67});
+	passed &= chordMatches("Pedal lift makes part available", renderer.render({midi(0xb0, 64, 0), midi(0x90, 57, 100)}), {50, 57, 71}, {63});
+	// A rejected duplicate still owns its matching note-off. It must not release
+	// the subsequent accepted attack of that same key.
+	passed &= chordMatches("Dropped duplicate note-off", renderer.render({midi(0x90, 57, 100), midi(0x80, 57, 0),
+		midi(0x90, 57, 100), midi(0x80, 57, 0)}), {50, 57, 71}, {});
+	renderer.render({midi(0xb0, 120, 0)});
+
 	renderer.settings->mode = MtsClient::Mode::Off;
 	renderer.render();
 	renderer.sendDump(Microcontroller::createSingleDump(rom, BankNumber::EditBuffer, SINGLE, single));

@@ -232,6 +232,7 @@ void Microcontroller::routeTunedMidi(const SMidiEvent& event)
 	{
 		if (m_parts[owner].owner != owner || channel != static_cast<int>(single ? m_globalSettings[GLOBAL_CHANNEL] : getPartMidiChannel(owner)))
 			continue;
+		const bool holdEnabled = single || (m_multiEditBuffer[MD_PART_STATE + owner] & (1 << MD_PART_HOLD_PEDAL_ENABLE));
 		int selected = -1;
 		for (uint8_t p = 0; p < getPartCount(); ++p)
 		{
@@ -242,9 +243,11 @@ void Microcontroller::routeTunedMidi(const SMidiEvent& event)
 			{
 				if (off && (!part.pressed || part.key != event.b || part.ticket != ticket))
 					continue;
-				auto rank = [](const TunedPart& v) { return v.pressed || v.sustained; };
-				if (selected < 0 || rank(part) < rank(m_parts[selected]) ||
-					(rank(part) == rank(m_parts[selected]) && part.age < m_parts[selected].age))
+				if (on && (part.pressed || part.sustained))
+					continue;
+				// Unused parts have serial zero. Give release tails as long as possible
+				// before changing their channel's bender for a new note.
+				if (selected < 0 || part.releasedAt < m_parts[selected].releasedAt)
 					selected = p;
 				continue;
 			}
@@ -259,12 +262,23 @@ void Microcontroller::routeTunedMidi(const SMidiEvent& event)
 			output.a = status | p;
 			if (status == 0xa0 && !isPolyPressureForPageBEnabled())
 				output.b = static_cast<uint8_t>(part.outputKey);
-			if (status == 0xb0 && (event.b == 64 || event.b == 121) && !m_pedal[channel])
+			if (status == 0xb0 && (event.b == 64 || event.b == 121) && !m_pedal[channel] && part.sustained)
+			{
 				part.sustained = false;
+				part.releasedAt = ++m_releaseSerial;
+			}
 			if (status == 0xb0 && (event.b == 120 || event.b == 123))
 			{
+				const bool wasPlaying = part.pressed || part.sustained;
 				part.pressed = false;
-				part.sustained = event.b == 123 && m_pedal[channel];
+				part.sustained = wasPlaying && event.b == 123 && m_pedal[channel] && holdEnabled;
+				if (event.b == 120)
+				{
+					part.key = -1;
+					part.releasedAt = 0;
+				}
+				else if (wasPlaying && !part.sustained)
+					part.releasedAt = ++m_releaseSerial;
 			}
 			emitMidi(output);
 			if (status == 0xb0 && event.b == 121 && part.key >= 0)
@@ -281,23 +295,11 @@ void Microcontroller::routeTunedMidi(const SMidiEvent& event)
 		{
 			if (!single && (event.b < m_multiEditBuffer[MD_PART_LOW_KEY + owner] || event.b > m_multiEditBuffer[MD_PART_HIGH_KEY + owner]))
 				continue;
-			if (part.pressed || part.sustained)
-			{
-				output.a = 0x80 | selected;
-				output.b = static_cast<uint8_t>(part.outputKey);
-				output.c = 0;
-				emitMidi(output);
-				output.a = 0xb0 | selected;
-				output.b = 120;
-				output.c = 0;
-				emitMidi(output);
-			}
 			part.key = event.b;
 			part.channel = channel;
 			const double shift = MTS_RetuningInSemitones(m_mts->get(), event.b, static_cast<signed char>(channel));
 			part.offset = shift;
 			part.outputKey = std::clamp(event.b + static_cast<int>(std::round(std::clamp(std::isfinite(shift) ? shift : 0.0, -127.0, 127.0))), 0, 127);
-			part.age = ++m_noteSerial;
 			part.ticket = ticket;
 			part.pressed = true;
 			part.sustained = false;
@@ -306,9 +308,10 @@ void Microcontroller::routeTunedMidi(const SMidiEvent& event)
 		else
 		{
 			part.pressed = false;
-			part.sustained = m_pedal[channel];
+			part.sustained = m_pedal[channel] && holdEnabled;
+			if (!part.sustained)
+				part.releasedAt = ++m_releaseSerial;
 		}
-		output = event;
 		output.a = status | selected;
 		output.b = static_cast<uint8_t>(part.outputKey);
 		emitMidi(output);
