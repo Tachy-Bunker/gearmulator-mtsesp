@@ -2,6 +2,10 @@
 
 ## Status and scope
 
+### Builds on updates
+
+The plug-in build workflow replaces the scheduled nightly. A code push to `main` or a manual dispatch builds the Apple Silicon and Linux x86-64 VST3 and CLAP ports, including FX and the model-specific headless CLAPs. Each job uploads its archive for seven days. The broader CMake matrix runs on pull requests or manual dispatch. The first hosted run and native DAW playback checks are pending.
+
 ### macOS and Linux source handoff
 
 The [README build guide](../README.md#compiling) includes platform prerequisites, recursive checkout, Release build commands with FX enabled, and a playback check.

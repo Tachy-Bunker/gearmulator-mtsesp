@@ -1,0 +1,98 @@
+name: macOS and Linux plug-ins
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-builds-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plugins:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            platform: macOS-arm64
+          - os: ubuntu-24.04
+            platform: Linux-x86_64
+    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.platform }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build pkg-config libgl1-mesa-dev xorg-dev \
+            libasound2-dev libcurl4-openssl-dev libjack-jackd2-dev libfreetype6-dev
+
+      - name: Configure Release build
+        run: |
+          args=()
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            args+=(-DCMAKE_OSX_ARCHITECTURES=arm64)
+          fi
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -Dgearmulator_BUILD_FX_PLUGIN=ON -Dgearmulator_BUILD_JUCEPLUGIN_VST3=ON \
+            -Dgearmulator_BUILD_JUCEPLUGIN_CLAP=ON "${args[@]}"
+
+      - name: Build instruments and effects
+        run: |
+          targets=()
+          for synth in osirusJucePlugin osTIrusJucePlugin mqJucePlugin xtJucePlugin \
+                      n2xJucePlugin jeJucePlugin emu88TunedPlayer; do
+            targets+=("${synth}_VST3" "${synth}_CLAP")
+          done
+          for fx in osirusJucePlugin osTIrusJucePlugin mqJucePlugin xtJucePlugin jeJucePlugin; do
+            targets+=("${fx}_FX_VST3" "${fx}_FX_CLAP")
+          done
+          for model in SC55mkII SC155mkII SCC1A MT32; do
+            targets+=("88emu_${model}_MTS-ESP")
+          done
+          cmake --build build --parallel 2 --target "${targets[@]}"
+
+      - name: Package complete plug-in bundles
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          mkdir -p package/{VST3,CLAP}
+          for format in VST3 CLAP; do
+            ext=$(printf '%s' "$format" | tr '[:upper:]' '[:lower:]')
+            for name in Osirus OsTIrus Vavra Xenia NodalRed2x JE8086 88emu; do
+              cp -Rp "bin/plugins/Release/$format/${name}_MTS-ESP.$ext" "package/$format/"
+            done
+            for name in Osirus OsTIrus Vavra Xenia JE8086; do
+              cp -Rp "bin/plugins/Release/$format/${name}_MTS-ESPFX.$ext" "package/$format/"
+            done
+          done
+          for model in SC55mkII SC155mkII SCC1A MT32; do
+            cp -Rp "build/source/ronaldo/88emu/88emuClapHeadless/88emu_${model}_MTS-ESP.clap" package/CLAP/
+          done
+          cp README.md LICENSE.md package/
+          cp source/3rdparty/MTS-ESP/LICENSE package/MTS-ESP-LICENSE
+          tar -czf "Gearmulator-MTS-ESP-${PLATFORM}.tar.gz" -C package .
+
+      - name: Upload plug-ins
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gearmulator-MTS-ESP-${{ matrix.platform }}-${{ github.sha }}
+          path: Gearmulator-MTS-ESP-*.tar.gz
+          if-no-files-found: error
+          retention-days: 7

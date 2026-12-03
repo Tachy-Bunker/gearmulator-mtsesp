@@ -3,6 +3,10 @@
 **Tachy Bunker made this MTS-ESP microtuning port of Gearmulator to support the [Exomusica project](https://exomusica.com/resource/1).** The microtonal port includes seven instruments and five mixer effects in VST3 and CLAP. Look for `_MTS-ESP` on instruments and `_MTS-ESPFX` on effects. Their distinct plug-in IDs let them coexist with upstream Gearmulator. Supply the firmware for the model you want to play.
 Support the Exomusical cause to make accessible experimental music, by signing up on our [Website](https://exomusica.com) or joining the [Discord](https://discord.gg/nMCPA25rFe) !
 
+**[Download macOS and Linux builds](https://github.com/Tachy-Bunker/gearmulator-mtsesp/actions/workflows/plugin-builds.yml)** · [Build from source](#compiling)
+
+Select a successful run and download your platform under **Artifacts** (GitHub sign-in required). Unzip the download, then extract the `.tar.gz` inside. It contains the VST3 and CLAP plug-ins for Apple Silicon or Linux x86-64. Artifacts expire after seven days. Code updates to `main` trigger a build, and maintainers can also choose **Run workflow**.
+
 ### Playing in a tuning
 
 Load an MTS-ESP master in your DAW, choose a scale, and route MIDI to the port. The graphical instrument’s **MTS-ESP** control shows the master connection and scale. In **Continuous** mode, changing the tuning also moves notes you are holding. The client follows the tuning for the incoming MIDI channel and skips keys the master marks as unmapped. With the master disconnected, the port can receive local MIDI Tuning Standard SysEx. In the mixer effects, tuning acts on MIDI voices. Incoming audio keeps its pitch.
@@ -32,13 +36,13 @@ The Virus, Waldorf, Nord and JP ports obtain independent pitches by placing copi
 
 On a 13.4-second polyphonic lead passage, **Faster** reduced median process CPU time from 3.50 to 3.13 seconds on Osirus and from 10.66 to 7.14 seconds on OsTIrus. Lower clocks leave less headroom for demanding patches. Ultrafast sometimes used less total CPU while taking longer on individual audio callbacks. For firmware details, output routing, benchmark conditions and setup, see the [port guide and test notes](docs/mts-esp-plan.md).
 
-[![CMake][s0]][l0] [![Nightly][s1]][l1] ![GPLv3][s2] [![Discord][s3]][l3]
+[![CMake][s0]][l0] [![macOS and Linux plug-ins][s1]][l1] ![GPLv3][s2] [![Discord][s3]][l3]
 
-[s0]: https://github.com/dsp56300/gearmulator/actions/workflows/cmake.yml/badge.svg
-[l0]: https://github.com/dsp56300/gearmulator/actions/workflows/cmake.yml
+[s0]: https://github.com/Tachy-Bunker/gearmulator-mtsesp/actions/workflows/cmake.yml/badge.svg
+[l0]: https://github.com/Tachy-Bunker/gearmulator-mtsesp/actions/workflows/cmake.yml
 
-[s1]: https://github.com/dsp56300/gearmulator/actions/workflows/nightly.yml/badge.svg
-[l1]: https://github.com/dsp56300/gearmulator/actions/workflows/nightly.yml
+[s1]: https://github.com/Tachy-Bunker/gearmulator-mtsesp/actions/workflows/plugin-builds.yml/badge.svg
+[l1]: https://github.com/Tachy-Bunker/gearmulator-mtsesp/actions/workflows/plugin-builds.yml
 
 [s2]: https://img.shields.io/badge/license-GPLv3-blue.svg
 
