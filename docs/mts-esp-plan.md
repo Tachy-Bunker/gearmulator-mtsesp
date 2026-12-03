@@ -2,6 +2,8 @@
 
 ## Status and scope
 
+The [first hosted plug-in build](https://github.com/Tachy-Bunker/gearmulator-mtsesp/actions/runs/47032587798) packaged the macOS ARM64 artifacts successfully. On Linux, JUCE's VST3 manifest helper loaded graphical 88emu on a host without an ALSA sequencer and aborted inside virtual MIDI port creation. The bridge now checks the Linux backend error immediately after PortMidi initialization. A new hosted run must verify the Linux manifest and archive.
+
 ### Builds on updates
 
 The plug-in build workflow replaces the scheduled nightly. A code push to `main` or a manual dispatch builds the Apple Silicon and Linux x86-64 VST3 and CLAP ports, including FX and the model-specific headless CLAPs. Each job uploads its archive for seven days. The broader CMake matrix runs on pull requests or manual dispatch. The first hosted run and native DAW playback checks are pending.

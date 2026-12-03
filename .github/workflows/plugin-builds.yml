@@ -31,7 +31,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           submodules: recursive
           persist-credentials: false
@@ -90,7 +90,7 @@ jobs:
           tar -czf "Gearmulator-MTS-ESP-${PLATFORM}.tar.gz" -C package .
 
       - name: Upload plug-ins
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: Gearmulator-MTS-ESP-${{ matrix.platform }}-${{ github.sha }}
           path: Gearmulator-MTS-ESP-*.tar.gz

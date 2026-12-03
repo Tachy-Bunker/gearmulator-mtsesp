@@ -30,8 +30,20 @@ namespace jucePlayer
             VirtualMidiPort(const size_t _port, const std::string& _name, const bool _withOutput)
             {
                 std::lock_guard lock(s_mutex);
-                if (s_users == 0 && Pm_Initialize() != pmNoError)
-                    return;
+                if (s_users == 0)
+                {
+                    if (Pm_Initialize() != pmNoError)
+                        return;
+#if JUCE_LINUX
+                    // PortMidi reports ALSA initialization failures separately. Without
+                    // a sequencer, creating a virtual port would pass a null handle to ALSA.
+                    if (Pm_HasHostError(nullptr))
+                    {
+                        Pm_Terminate();
+                        return;
+                    }
+#endif
+                }
                 ++s_users;
                 m_initialized = true;
                 const auto inputName = _name + " MIDI IN" + portSuffix(_port);

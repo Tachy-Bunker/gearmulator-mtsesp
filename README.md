@@ -72,7 +72,7 @@ At the moment, the following devices are supported:
 
 ### Compiling
 
-The MTS-ESP client source is included in this repository. Use Git, CMake 3.22 or newer, and a C++17 compiler. Windows x64 builds have passed audio tests. The macOS and Linux instructions below still need native build and playback verification for this fork.
+The MTS-ESP client source is included in this repository. Use Git, CMake 3.22 or newer, and a C++17 compiler. Windows x64 builds have passed audio tests. GitHub Actions has built and packaged the Apple Silicon VST3 and CLAP plug-ins. Native DAW playback on macOS and Linux and a complete Linux build still need verification.
 
 #### 1. Get the source and dependencies
 
