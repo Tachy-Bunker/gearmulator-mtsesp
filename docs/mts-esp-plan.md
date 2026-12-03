@@ -2,6 +2,12 @@
 
 ## Status and scope
 
+### macOS and Linux source handoff
+
+The [README build guide](../README.md#compiling) includes platform prerequisites, recursive checkout, Release build commands with FX enabled, and a playback check.
+
+At commit `f643b3ff`, the ODDSound client sources are tracked and the CMake project references them within the checkout. Clone with recursive submodules and use CMake 3.22 or later for the bundled JUCE. Enable `gearmulator_BUILD_FX_PLUGIN` to include the mixer effects. Windows x64 was exercised through build and audio tests. GitHub Actions reported no runs for this commit when checked. The local Ubuntu WSL environment lacked a C++ compiler and pkg-config. Native macOS and Linux build and host verification remain open.
+
 The local build trees, test artifacts and release exports were cleaned after the Windows plug-ins were copied elsewhere. References to files under `temp/` and `bin/` below describe the verification runs and their original output locations.
 
 ### Windows VST3 re-export and README

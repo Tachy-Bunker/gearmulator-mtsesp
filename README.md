@@ -1,6 +1,7 @@
 # Gearmulator MTS-ESP microtuning port
 
-**Tachy Bunker made this MTS-ESP microtuning port of Gearmulator to support the [Exomusica project](https://exomusica.com/resource/1).** The Windows x64 port includes seven instruments and five mixer effects in VST3 and CLAP. Look for `_MTS-ESP` on instruments and `_MTS-ESPFX` on effects. Their distinct plug-in IDs let them coexist with upstream Gearmulator. Supply the firmware for the model you want to play.
+**Tachy Bunker made this MTS-ESP microtuning port of Gearmulator to support the [Exomusica project](https://exomusica.com/resource/1).** The microtonal port includes seven instruments and five mixer effects in VST3 and CLAP. Look for `_MTS-ESP` on instruments and `_MTS-ESPFX` on effects. Their distinct plug-in IDs let them coexist with upstream Gearmulator. Supply the firmware for the model you want to play.
+Support the Exomusical cause to make accessible experimental music, by signing up on our [Website](https://exomusica.com) or joining the [Discord](https://discord.gg/nMCPA25rFe) !
 
 ### Playing in a tuning
 
@@ -67,9 +68,52 @@ At the moment, the following devices are supported:
 
 ### Compiling
 
-The emulator compiles on any platform that supports C++17.
+The MTS-ESP client source is included in this repository. Use Git, CMake 3.22 or newer, and a C++17 compiler. Windows x64 builds have passed audio tests. The macOS and Linux instructions below still need native build and playback verification for this fork.
 
-The build system used is [cmake](https://cmake.org/).
+#### 1. Get the source and dependencies
+
+On macOS, install full Xcode and CMake. On Ubuntu 24.04, install the build tools and development libraries:
+
+```sh
+sudo apt update
+sudo apt install git build-essential cmake ninja-build pkg-config \
+  libgl1-mesa-dev xorg-dev libasound2-dev libcurl4-openssl-dev \
+  libjack-jackd2-dev libfreetype6-dev
+```
+
+On either platform, clone the fork with its pinned submodules:
+
+```sh
+git clone --recurse-submodules https://github.com/Tachy-Bunker/gearmulator-mtsesp.git
+cd gearmulator-mtsesp
+```
+
+If you already cloned the repository, run `git submodule update --init --recursive` from its root.
+
+#### 2. Build for your platform
+
+**macOS** (Xcode):
+
+```sh
+cmake -S . -B build -G Xcode -Dgearmulator_BUILD_FX_PLUGIN=ON
+cmake --build build --config Release --parallel 3
+```
+
+**Ubuntu 24.04** (Ninja):
+
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -Dgearmulator_BUILD_FX_PLUGIN=ON
+cmake --build build --parallel 3
+```
+
+Both commands enable the mixer effects alongside the instruments. After building, locate the VST3 and CLAP products from the repository root:
+
+```sh
+find . \( -name '*MTS-ESP*.vst3' -o -name '*MTS-ESP*.clap' \) -print -prune
+```
+
+Copy each desired plug-in file or whole bundle to a folder your DAW scans, then rescan. For a playback check, load a suffixed instrument with compatible firmware, connect an MTS-ESP master, hold a chord and change the tuning.
 
 #### cmake options
 
@@ -95,9 +139,8 @@ Additional options to select which devices to build:
 
 ### Join us on Discord
 
-If you want to help or just want to follow the state of the project, feel free to join us on Discord: https://discord.gg/WJ9cxySnsM
+If you want to help or just want to follow the state of the project, feel free to join us on Discord: https://discord.gg/nMCPA25rFe
 
-### Visit our Homepage
+### Visit the original devs Homepage
 
-🎵 Visit our homepage for Audio and Video examples 🎧:
 [The Usual Suspects Website](https://dsp56300.com/)
